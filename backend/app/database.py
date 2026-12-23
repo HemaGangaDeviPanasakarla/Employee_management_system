@@ -5,7 +5,7 @@ No SQLite fallback. Credentials are read from environment variables or backend/.
 """
 
 import os
-from sqlalchemy import create_engine, URL
+from sqlalchemy import create_engine, text, URL
 from sqlalchemy.orm import declarative_base, sessionmaker
 
 
@@ -63,3 +63,32 @@ SessionLocal = sessionmaker(
     autoflush=False,
     bind=engine,
 )
+
+
+def get_db():
+    """FastAPI dependency that provides a database session per request."""
+    db = SessionLocal()
+    try:
+        yield db
+    finally:
+        db.close()
+
+
+def init_db() -> None:
+    """Create database tables and apply required schema migrations."""
+    Base.metadata.create_all(bind=engine)
+
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'Employee';"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS password VARCHAR;"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS designation VARCHAR DEFAULT 'Employee';"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS manager_id INTEGER;"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS project_name VARCHAR;"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS created_by_id INTEGER;"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_by_role VARCHAR DEFAULT 'Self';"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_name VARCHAR DEFAULT 'General';"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_id INTEGER;"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_date VARCHAR;"))
+        conn.commit()
+
+    print("PostgreSQL 18 database schema verified successfully.")
