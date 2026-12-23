@@ -1,6 +1,80 @@
 import React, { useState } from 'react';
 import { useAuth } from '../context/AuthContext';
 
+const MailIcon = () => (
+  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="4" width="20" height="16" rx="2" />
+    <path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7" />
+  </svg>
+);
+
+const LockIcon = () => (
+  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="3" y="11" width="18" height="11" rx="2" />
+    <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+  </svg>
+);
+
+const UserIcon = () => (
+  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M19 21v-2a4 4 0 0 0-4-4H9a4 4 0 0 0-4 4v2" />
+    <circle cx="12" cy="7" r="4" />
+  </svg>
+);
+
+const UsersIcon = () => (
+  <svg className="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+    <circle cx="9" cy="7" r="4" />
+    <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+    <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+  </svg>
+);
+
+const EyeIcon = ({ off }: { off?: boolean }) =>
+  off ? (
+    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
+      <path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
+      <path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
+      <line x1="2" y1="2" x2="22" y2="22" />
+    </svg>
+  ) : (
+    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+      <path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
+      <circle cx="12" cy="12" r="3" />
+    </svg>
+  );
+
+const ArrowRightIcon = () => (
+  <svg className="w-4 h-4 transition-transform duration-200 group-hover:translate-x-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round">
+    <path d="M5 12h14" />
+    <path d="m12 5 7 7-7 7" />
+  </svg>
+);
+
+const AlertIcon = () => (
+  <svg className="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <line x1="12" y1="8" x2="12" y2="12" />
+    <line x1="12" y1="16" x2="12.01" y2="16" />
+  </svg>
+);
+
+const CheckCircleIcon = () => (
+  <svg className="w-4 h-4 shrink-0 mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+    <circle cx="12" cy="12" r="10" />
+    <path d="m9 12 2 2 4-4" />
+  </svg>
+);
+
+const SpinnerIcon = () => (
+  <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
+    <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
+    <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z" />
+  </svg>
+);
+
 export const LoginPage: React.FC = () => {
   const { login, register } = useAuth();
 
@@ -10,6 +84,7 @@ export const LoginPage: React.FC = () => {
   // Sign In fields
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
+  const [showLoginPassword, setShowLoginPassword] = useState(false);
 
   // Sign Up fields
   const [regName, setRegName] = useState('');
@@ -17,6 +92,8 @@ export const LoginPage: React.FC = () => {
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regRole, setRegRole] = useState<'Employee' | 'Manager'>('Employee');
+  const [showRegPassword, setShowRegPassword] = useState(false);
+  const [showRegConfirm, setShowRegConfirm] = useState(false);
 
   // Feedback states
   const [error, setError] = useState('');
@@ -25,6 +102,14 @@ export const LoginPage: React.FC = () => {
 
   const validateEmail = (email: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  };
+
+  const switchMode = (mode: 'signin' | 'signup') => {
+    setAuthMode(mode);
+    setError('');
+    if (mode === 'signup') {
+      setSuccessMessage('');
+    }
   };
 
   const handleLoginSubmit = async (e: React.FormEvent) => {
@@ -59,7 +144,6 @@ export const LoginPage: React.FC = () => {
     setError('');
     setSuccessMessage('');
 
-    // Validation
     if (!regName.trim()) {
       setError('Full Name is required.');
       return;
@@ -99,8 +183,7 @@ export const LoginPage: React.FC = () => {
     if (!result.success) {
       setError(result.error || 'Registration failed. Please try again.');
     } else {
-      // Clear registration form and switch to sign in
-      setSuccessMessage('Account registered successfully! Please sign in with your credentials.');
+      setSuccessMessage('Account created successfully! Please sign in to continue.');
       setLoginEmail(regEmail.trim());
       setLoginPassword('');
       setRegName('');
@@ -112,300 +195,414 @@ export const LoginPage: React.FC = () => {
     }
   };
 
+  const inputClass =
+    'w-full pl-9 pr-3 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all placeholder:text-slate-500';
+
   return (
-    <div className="min-h-screen bg-[#161922] flex items-center justify-center p-6 text-slate-100 font-sans">
-      <div className="w-full max-w-5xl grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-        {/* Left Side: Brand & Feature Highlights */}
-        <div className="space-y-6">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-[#ff5722]/15 text-[#ff7844] border border-[#ff5722]/30 text-xs font-bold uppercase tracking-wider">
-            <span className="w-2 h-2 rounded-full bg-[#ff5722]"></span>
-            <span>Role-Based Workspace • PostgreSQL</span>
-          </div>
+    <div className="relative min-h-screen lg:h-screen bg-[#0c0f16] text-slate-100 overflow-x-hidden lg:overflow-hidden flex flex-col">
+      {/* Ambient Background Layers */}
+      <div className="pointer-events-none absolute inset-0 auth-grid-bg" />
+      <div className="pointer-events-none absolute -top-40 -left-32 w-[540px] h-[540px] rounded-full bg-[#ff5722]/[0.12] blur-[120px]" />
+      <div className="pointer-events-none absolute -bottom-44 -right-24 w-[520px] h-[520px] rounded-full bg-indigo-500/[0.09] blur-[130px]" />
 
+      {/* Minimal Top Bar */}
+      <header className="relative z-10 w-full max-w-7xl mx-auto px-6 sm:px-10 pt-4 pb-1 flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-3">
+          <div className="w-9 h-9 rounded-xl bg-gradient-to-br from-[#ff6b35] to-[#e64415] flex items-center justify-center shadow-lg shadow-[#ff5722]/25">
+            <span className="text-white font-bold text-lg leading-none">E</span>
+          </div>
           <div>
-            <h1 className="text-4xl sm:text-5xl font-black text-white tracking-tight mb-3">
-              Employee Managemnent
+            <div className="text-sm font-bold tracking-tight text-white leading-tight">
+              Employee Management
+            </div>
+            <div className="text-[11px] text-slate-400 leading-tight">
+              Workforce Portal
+            </div>
+          </div>
+        </div>
+
+        <div className="hidden sm:inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.04] border border-white/[0.08] text-[11px] font-medium text-slate-300">
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(52,211,153,0.8)]" />
+          <span>PostgreSQL 18</span>
+        </div>
+      </header>
+
+      {/* Main Hero & Auth Container */}
+      <main className="relative z-10 flex-1 w-full max-w-7xl mx-auto px-6 sm:px-10 py-4 lg:py-6 grid grid-cols-1 lg:grid-cols-[1fr_1.05fr] gap-8 lg:gap-16 items-center">
+        {/* Left Column: Hero Copy */}
+        <section className="space-y-8 animate-fade-up">
+          <div className="space-y-5">
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-[#ff5722]/10 border border-[#ff5722]/25 text-[#ff8a61] text-[11px] font-semibold tracking-wide">
+              <span className="w-1.5 h-1.5 rounded-full bg-[#ff5722]" />
+              <span>Role-Based Workforce Workspace</span>
+            </div>
+
+            <h1 className="text-4xl sm:text-5xl lg:text-[54px] font-extrabold text-white tracking-[-0.03em] leading-[1.08]">
+              Manage teams,
+              <br />
+              tasks &amp; attendance
+              <br />
+              <span className="bg-gradient-to-r from-[#ff8a61] via-[#ff5722] to-[#ff7844] bg-clip-text text-transparent">
+                in one workspace.
+              </span>
             </h1>
-            <p className="text-sm text-slate-400 leading-relaxed max-w-md">
-              Enterprise Employee and Manager Management System. Built with role-based access control, real-time database persistence, and granular team delegation.
+
+            <p className="text-sm sm:text-[15px] text-slate-400 leading-relaxed max-w-lg">
+              A focused platform for employees and managers to coordinate daily timesheets,
+              track deliverables, record attendance, and oversee team workloads effortlessly.
             </p>
           </div>
+        </section>
 
-          <div className="space-y-3 pt-2">
-            <div className="p-4 rounded-2xl bg-[#1c202d] border border-[#2c3245] space-y-1.5">
-              <div className="flex items-center gap-2 text-white font-bold text-xs">
-                <span>👤</span>
-                <span>Employee Experience</span>
-              </div>
-              <p className="text-xs text-slate-400 leading-normal">
-                Submit daily work timesheets, track personal and manager-assigned tasks, record check-in/check-out attendance, and manage leave requests.
-              </p>
-            </div>
+        {/* Right Column: Auth Card */}
+        <section className="relative animate-fade-up w-full max-w-xl mx-auto lg:ml-auto lg:mr-0">
+          <div className="relative bg-[#131722]/90 backdrop-blur-xl border border-white/[0.09] rounded-3xl p-5 sm:p-6 shadow-[0_24px_80px_-20px_rgba(0,0,0,0.8)] overflow-hidden">
+            {/* Subtle top highlight line */}
+            <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-[#ff5722]/60 to-transparent" />
 
-            <div className="p-4 rounded-2xl bg-[#1c202d] border border-[#2c3245] space-y-1.5">
-              <div className="flex items-center gap-2 text-amber-300 font-bold text-xs">
-                <span>👑</span>
-                <span>Manager Intelligence</span>
-              </div>
-              <p className="text-xs text-slate-400 leading-normal">
-                Includes all employee features plus the exclusive <strong>My Team</strong> portal for project monitoring, team task assignment, and member workload tracking.
-              </p>
-            </div>
-
-            <div className="p-4 rounded-2xl bg-[#1c202d] border border-[#2c3245] space-y-1.5">
-              <div className="flex items-center gap-2 text-emerald-400 font-bold text-xs">
-                <span>🔒</span>
-                <span>Database-Backed Security</span>
-              </div>
-              <p className="text-xs text-slate-400 leading-normal">
-                All employee accounts, projects, tasks, attendance records, and timesheets are securely stored and retrieved directly from the database.
-              </p>
-            </div>
-          </div>
-        </div>
-
-        {/* Right Side: Auth Card (Sign In / Sign Up) */}
-        <div className="bg-[#202433] border border-[#2c3245] rounded-3xl p-8 sm:p-10 shadow-2xl animate-pop">
-          {/* Auth Mode Toggle Tabs */}
-          <div className="grid grid-cols-2 p-1 mb-6 rounded-2xl bg-[#161922] border border-[#2c3245]">
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('signin');
-                setError('');
-              }}
-              className={`py-2.5 text-xs font-extrabold rounded-xl transition-all cursor-pointer ${authMode === 'signin'
-                  ? 'bg-[#ff5722] text-white shadow-md shadow-[#ff5722]/20'
-                  : 'text-slate-400 hover:text-white'
-                }`}
-            >
-              Sign In
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setAuthMode('signup');
-                setError('');
-              }}
-              className={`py-2.5 text-xs font-extrabold rounded-xl transition-all cursor-pointer ${authMode === 'signup'
-                  ? 'bg-[#ff5722] text-white shadow-md shadow-[#ff5722]/20'
-                  : 'text-slate-400 hover:text-white'
-                }`}
-            >
-              Create Account
-            </button>
-          </div>
-
-          <div className="mb-6">
-            <h2 className="text-2xl font-black text-white tracking-tight mb-1">
-              {authMode === 'signin' ? 'Welcome Back' : 'Create an Account'}
-            </h2>
-            <p className="text-xs text-slate-400">
-              {authMode === 'signin'
-                ? 'Sign in with your email and password to access your dashboard.'
-                : 'Register as an Employee or Manager to get started.'}
-            </p>
-          </div>
-
-          {error && (
-            <div className="p-3.5 mb-5 text-xs font-semibold text-rose-400 bg-rose-950/40 border border-rose-800/60 rounded-xl">
-              ⚠️ {error}
-            </div>
-          )}
-
-          {successMessage && (
-            <div className="p-3.5 mb-5 text-xs font-semibold text-emerald-400 bg-emerald-950/40 border border-emerald-800/60 rounded-xl">
-              ✓ {successMessage}
-            </div>
-          )}
-
-          {/* SIGN IN FORM */}
-          {authMode === 'signin' ? (
-            <form onSubmit={handleLoginSubmit} className="space-y-4">
-              <div>
-                <label
-                  htmlFor="email"
-                  className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider"
-                >
-                  Work Email *
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
-                    ✉️
-                  </span>
-                  <input
-                    id="email"
-                    type="email"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#181b24] text-white border border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722] transition-all font-medium placeholder-slate-500"
-                    placeholder="name@company.com"
-                    value={loginEmail}
-                    onChange={(e) => setLoginEmail(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
-              <div>
-                <label
-                  htmlFor="password"
-                  className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider"
-                >
-                  Password *
-                </label>
-                <div className="relative">
-                  <span className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400 text-sm">
-                    🔒
-                  </span>
-                  <input
-                    id="password"
-                    type="password"
-                    className="w-full pl-10 pr-4 py-2.5 text-sm bg-[#181b24] text-white border border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722] transition-all font-medium placeholder-slate-500"
-                    placeholder="Enter your password"
-                    value={loginPassword}
-                    onChange={(e) => setLoginPassword(e.target.value)}
-                    required
-                  />
-                </div>
-              </div>
-
+            {/* Auth Mode Segmented Tabs */}
+            <div className="grid grid-cols-2 p-1 mb-4 rounded-xl bg-[#0c0f16] border border-white/[0.07]">
               <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 px-4 mt-2 bg-[#ff5722] hover:bg-[#f44914] text-white font-bold text-sm rounded-xl shadow-lg shadow-[#ff5722]/25 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-75 cursor-pointer"
+                type="button"
+                onClick={() => switchMode('signin')}
+                className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                  authMode === 'signin'
+                    ? 'bg-gradient-to-r from-[#ff6b35] to-[#ff4d1a] text-white shadow-md shadow-[#ff5722]/25'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
               >
-                {loading ? 'Authenticating...' : 'Sign In to Dashboard →'}
+                Sign In
               </button>
+              <button
+                type="button"
+                onClick={() => switchMode('signup')}
+                className={`py-2 text-xs font-semibold rounded-lg transition-all cursor-pointer ${
+                  authMode === 'signup'
+                    ? 'bg-gradient-to-r from-[#ff6b35] to-[#ff4d1a] text-white shadow-md shadow-[#ff5722]/25'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                Create Account
+              </button>
+            </div>
 
-              <div className="pt-4 border-t border-[#2c3245] text-center text-xs text-slate-400">
-                Don't have an account yet?{' '}
+            <div className="mb-4">
+              <h2 className="text-xl sm:text-2xl font-bold text-white tracking-tight mb-0.5">
+                {authMode === 'signin' ? 'Welcome back' : 'Create your account'}
+              </h2>
+              <p className="text-xs text-slate-400 leading-relaxed">
+                {authMode === 'signin'
+                  ? 'Enter your credentials to access your dashboard.'
+                  : 'Choose your role and set up your workspace profile.'}
+              </p>
+            </div>
+
+            {error && (
+              <div className="flex items-start gap-2.5 p-2.5 mb-3 text-xs font-medium text-rose-300 bg-rose-500/10 border border-rose-500/25 rounded-xl">
+                <AlertIcon />
+                <span>{error}</span>
+              </div>
+            )}
+
+            {successMessage && (
+              <div className="flex items-start gap-2.5 p-2.5 mb-3 text-xs font-medium text-emerald-300 bg-emerald-500/10 border border-emerald-500/25 rounded-xl">
+                <CheckCircleIcon />
+                <span>{successMessage}</span>
+              </div>
+            )}
+
+            {authMode === 'signin' ? (
+              <form onSubmit={handleLoginSubmit} className="space-y-3.5">
+                <div>
+                  <label
+                    htmlFor="email"
+                    className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                  >
+                    Work Email
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                      <MailIcon />
+                    </span>
+                    <input
+                      id="email"
+                      type="email"
+                      autoComplete="email"
+                      className={inputClass}
+                      placeholder="name@company.com"
+                      value={loginEmail}
+                      onChange={(e) => setLoginEmail(e.target.value)}
+                      required
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label
+                    htmlFor="password"
+                    className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                  >
+                    Password
+                  </label>
+                  <div className="relative">
+                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                      <LockIcon />
+                    </span>
+                    <input
+                      id="password"
+                      type={showLoginPassword ? 'text' : 'password'}
+                      autoComplete="current-password"
+                      className={`${inputClass} pr-10`}
+                      placeholder="Enter your password"
+                      value={loginPassword}
+                      onChange={(e) => setLoginPassword(e.target.value)}
+                      required
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowLoginPassword((v) => !v)}
+                      className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+                      aria-label={showLoginPassword ? 'Hide password' : 'Show password'}
+                    >
+                      <EyeIcon off={showLoginPassword} />
+                    </button>
+                  </div>
+                </div>
+
                 <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signup');
-                    setError('');
-                  }}
-                  className="text-[#ff7844] hover:text-[#ff5722] font-bold cursor-pointer underline"
+                  type="submit"
+                  disabled={loading}
+                  className="group w-full py-2.5 px-4 mt-1 bg-gradient-to-r from-[#ff6b35] to-[#ff4d1a] hover:from-[#ff7744] hover:to-[#ff5722] text-white font-semibold text-sm rounded-xl shadow-lg shadow-[#ff5722]/25 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer flex items-center justify-center gap-2"
                 >
-                  Sign Up Here
+                  {loading ? (
+                    <>
+                      <SpinnerIcon />
+                      <span>Signing in...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Sign In to Dashboard</span>
+                      <ArrowRightIcon />
+                    </>
+                  )}
                 </button>
-              </div>
-            </form>
-          ) : (
-            /* SIGN UP FORM */
-            <form onSubmit={handleRegisterSubmit} className="space-y-4">
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Full Name *
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="e.g. Emily Watson"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#181b24] text-white border border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722] transition-all font-medium placeholder-slate-500"
-                  value={regName}
-                  onChange={(e) => setRegName(e.target.value)}
-                />
-              </div>
 
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Work Email *
-                </label>
-                <input
-                  type="email"
-                  required
-                  placeholder="e.g. emily.watson@company.com"
-                  className="w-full px-3.5 py-2.5 text-sm bg-[#181b24] text-white border border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722] transition-all font-medium placeholder-slate-500"
-                  value={regEmail}
-                  onChange={(e) => setRegEmail(e.target.value)}
-                />
-              </div>
-
-              {/* Account Role Selection */}
-              <div>
-                <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                  Account Role *
-                </label>
-                <div className="grid grid-cols-2 gap-3">
+                <div className="pt-3.5 border-t border-white/[0.07] text-center text-xs text-slate-400">
+                  New to the platform?{' '}
                   <button
                     type="button"
-                    onClick={() => setRegRole('Employee')}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${regRole === 'Employee'
-                        ? 'border-[#ff5722] bg-[#ff5722]/15 text-white'
-                        : 'border-[#2c3245] bg-[#181b24] text-slate-400 hover:text-white'
-                      }`}
+                    onClick={() => switchMode('signup')}
+                    className="text-[#ff8a61] hover:text-[#ff5722] font-semibold cursor-pointer transition-colors"
                   >
-                    <div className="text-xs font-bold">👤 Employee</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">Tasks & Timesheet</div>
+                    Create an account
                   </button>
+                </div>
+              </form>
+            ) : (
+              <form onSubmit={handleRegisterSubmit} className="space-y-3">
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="reg-name"
+                      className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                    >
+                      Full Name
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                        <UserIcon />
+                      </span>
+                      <input
+                        id="reg-name"
+                        type="text"
+                        required
+                        autoComplete="name"
+                        placeholder="Emily Watson"
+                        className={inputClass}
+                        value={regName}
+                        onChange={(e) => setRegName(e.target.value)}
+                      />
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-email"
+                      className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                    >
+                      Work Email
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                        <MailIcon />
+                      </span>
+                      <input
+                        id="reg-email"
+                        type="email"
+                        required
+                        autoComplete="email"
+                        placeholder="emily.watson@company.com"
+                        className={inputClass}
+                        value={regEmail}
+                        onChange={(e) => setRegEmail(e.target.value)}
+                      />
+                    </div>
+                  </div>
+                </div>
+
+                {/* Role Selection */}
+                <div>
+                  <span className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider">
+                    Account Role
+                  </span>
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => setRegRole('Employee')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                        regRole === 'Employee'
+                          ? 'border-[#ff5722]/70 bg-[#ff5722]/10 text-white ring-1 ring-[#ff5722]/30'
+                          : 'border-white/[0.08] bg-[#0e111a] text-slate-400 hover:border-white/[0.15] hover:text-slate-200'
+                      }`}
+                    >
+                      <span className="shrink-0">
+                        <UserIcon />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold leading-tight">Employee</div>
+                        <div className="text-[10px] text-slate-400 leading-tight truncate">Tasks &amp; Timesheets</div>
+                      </div>
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          regRole === 'Employee' ? 'bg-[#ff5722]' : 'bg-white/10'
+                        }`}
+                      />
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => setRegRole('Manager')}
+                      className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
+                        regRole === 'Manager'
+                          ? 'border-amber-500/70 bg-amber-500/10 text-white ring-1 ring-amber-500/30'
+                          : 'border-white/[0.08] bg-[#0e111a] text-slate-400 hover:border-white/[0.15] hover:text-slate-200'
+                      }`}
+                    >
+                      <span className="w-4 h-4 flex items-center justify-center shrink-0 [&>svg]:w-4 [&>svg]:h-4">
+                        <UsersIcon />
+                      </span>
+                      <div className="min-w-0 flex-1">
+                        <div className="text-xs font-semibold leading-tight">Manager</div>
+                        <div className="text-[10px] text-slate-400 leading-tight truncate">Teams &amp; Projects</div>
+                      </div>
+                      <span
+                        className={`w-2 h-2 rounded-full shrink-0 ${
+                          regRole === 'Manager' ? 'bg-amber-400' : 'bg-white/10'
+                        }`}
+                      />
+                    </button>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  <div>
+                    <label
+                      htmlFor="reg-password"
+                      className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                    >
+                      Password
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                        <LockIcon />
+                      </span>
+                      <input
+                        id="reg-password"
+                        type={showRegPassword ? 'text' : 'password'}
+                        required
+                        autoComplete="new-password"
+                        placeholder="Min 4 chars"
+                        className="w-full pl-9 pr-9 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all placeholder:text-slate-500"
+                        value={regPassword}
+                        onChange={(e) => setRegPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegPassword((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+                        aria-label={showRegPassword ? 'Hide password' : 'Show password'}
+                      >
+                        <EyeIcon off={showRegPassword} />
+                      </button>
+                    </div>
+                  </div>
+
+                  <div>
+                    <label
+                      htmlFor="reg-confirm"
+                      className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                    >
+                      Confirm
+                    </label>
+                    <div className="relative">
+                      <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                        <LockIcon />
+                      </span>
+                      <input
+                        id="reg-confirm"
+                        type={showRegConfirm ? 'text' : 'password'}
+                        required
+                        autoComplete="new-password"
+                        placeholder="Re-enter"
+                        className="w-full pl-9 pr-9 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all placeholder:text-slate-500"
+                        value={regConfirmPassword}
+                        onChange={(e) => setRegConfirmPassword(e.target.value)}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => setShowRegConfirm((v) => !v)}
+                        className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors cursor-pointer"
+                        aria-label={showRegConfirm ? 'Hide confirm password' : 'Show confirm password'}
+                      >
+                        <EyeIcon off={showRegConfirm} />
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                <button
+                  type="submit"
+                  disabled={loading}
+                  className="group w-full py-2.5 px-4 mt-1 bg-gradient-to-r from-[#ff6b35] to-[#ff4d1a] hover:from-[#ff7744] hover:to-[#ff5722] text-white font-semibold text-sm rounded-xl shadow-lg shadow-[#ff5722]/25 transition-all duration-200 hover:-translate-y-0.5 active:translate-y-0 disabled:opacity-70 disabled:hover:translate-y-0 cursor-pointer flex items-center justify-center gap-2"
+                >
+                  {loading ? (
+                    <>
+                      <SpinnerIcon />
+                      <span>Creating account...</span>
+                    </>
+                  ) : (
+                    <>
+                      <span>Complete Sign Up</span>
+                      <ArrowRightIcon />
+                    </>
+                  )}
+                </button>
+
+                <div className="pt-3 border-t border-white/[0.07] text-center text-xs text-slate-400">
+                  Already have an account?{' '}
                   <button
                     type="button"
-                    onClick={() => setRegRole('Manager')}
-                    className={`p-3 rounded-xl border text-left transition-all cursor-pointer ${regRole === 'Manager'
-                        ? 'border-amber-500 bg-amber-500/15 text-white'
-                        : 'border-[#2c3245] bg-[#181b24] text-slate-400 hover:text-white'
-                      }`}
+                    onClick={() => switchMode('signin')}
+                    className="text-[#ff8a61] hover:text-[#ff5722] font-semibold cursor-pointer transition-colors"
                   >
-                    <div className="text-xs font-bold">👑 Manager</div>
-                    <div className="text-[10px] text-slate-400 mt-0.5">Manage Team & Projects</div>
+                    Sign in
                   </button>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                    Password *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Min 4 characters"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#181b24] text-white border border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722] transition-all font-medium placeholder-slate-500"
-                    value={regPassword}
-                    onChange={(e) => setRegPassword(e.target.value)}
-                  />
-                </div>
-                <div>
-                  <label className="block text-xs font-bold text-slate-300 mb-1.5 uppercase tracking-wider">
-                    Confirm Password *
-                  </label>
-                  <input
-                    type="password"
-                    required
-                    placeholder="Re-enter password"
-                    className="w-full px-3.5 py-2.5 text-sm bg-[#181b24] text-white border border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722] transition-all font-medium placeholder-slate-500"
-                    value={regConfirmPassword}
-                    onChange={(e) => setRegConfirmPassword(e.target.value)}
-                  />
-                </div>
-              </div>
-
-              <button
-                type="submit"
-                disabled={loading}
-                className="w-full py-3.5 px-4 mt-2 bg-[#ff5722] hover:bg-[#f44914] text-white font-bold text-sm rounded-xl shadow-lg shadow-[#ff5722]/25 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-75 cursor-pointer"
-              >
-                {loading ? 'Creating Account...' : 'Complete Sign Up →'}
-              </button>
-
-              <div className="pt-4 border-t border-[#2c3245] text-center text-xs text-slate-400">
-                Already registered?{' '}
-                <button
-                  type="button"
-                  onClick={() => {
-                    setAuthMode('signin');
-                    setError('');
-                  }}
-                  className="text-[#ff7844] hover:text-[#ff5722] font-bold cursor-pointer underline"
-                >
-                  Sign In Here
-                </button>
-              </div>
-            </form>
-          )}
-        </div>
-      </div>
+              </form>
+            )}
+          </div>
+        </section>
+      </main>
     </div>
   );
 };

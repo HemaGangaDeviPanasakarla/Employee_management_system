@@ -1,6 +1,21 @@
 import React, { useState, useEffect } from 'react';
 import { useAuth } from '../context/AuthContext';
-import { apiService } from '../services/api';
+import {
+  addTimesheetApi,
+  applyLeaveApi,
+  clockInApi,
+  clockOutApi,
+  createTaskApi,
+  deleteTaskApi,
+  deleteTimesheetApi,
+  getAttendanceApi,
+  getDashboardSummaryApi,
+  getLeavesApi,
+  getTasksApi,
+  getTimesheetsApi,
+  updateTaskStatusApi,
+  updateTimesheetApi,
+} from '../services/apis';
 import type {
   DashboardSummary,
   Task,
@@ -62,11 +77,11 @@ export const DashboardPage: React.FC = () => {
     try {
       const [sumData, tasksData, timesheetData, attData, leavesData] =
         await Promise.all([
-          apiService.getDashboardSummary(employeeId),
-          apiService.getTasks(employeeId),
-          apiService.getTimesheets(employeeId),
-          apiService.getAttendance(employeeId),
-          apiService.getLeaves(employeeId),
+          getDashboardSummaryApi(employeeId),
+          getTasksApi(employeeId),
+          getTimesheetsApi(employeeId),
+          getAttendanceApi(employeeId),
+          getLeavesApi(employeeId),
         ]);
       setSummary(sumData);
       setTasks(tasksData);
@@ -85,7 +100,7 @@ export const DashboardPage: React.FC = () => {
     if (!currentUser) return;
     setClocking(true);
     try {
-      await apiService.clockIn(currentUser.id);
+      await clockInApi(currentUser.id);
       await loadAllData(currentUser.id);
     } catch (err) {
       console.error('Clock-in failed:', err);
@@ -100,7 +115,7 @@ export const DashboardPage: React.FC = () => {
     if (!currentUser) return;
     setClocking(true);
     try {
-      await apiService.clockOut(currentUser.id);
+      await clockOutApi(currentUser.id);
       await loadAllData(currentUser.id);
     } catch (err) {
       console.error('Clock-out failed:', err);
@@ -119,9 +134,9 @@ export const DashboardPage: React.FC = () => {
   }) => {
     if (!currentUser) return;
     if (editingTimesheet) {
-      await apiService.updateTimesheet(editingTimesheet.id, data);
+      await updateTimesheetApi(editingTimesheet.id, data);
     } else {
-      await apiService.addTimesheet(currentUser.id, data);
+      await addTimesheetApi(currentUser.id, data);
     }
     setEditingTimesheet(null);
     await loadAllData(currentUser.id);
@@ -131,7 +146,7 @@ export const DashboardPage: React.FC = () => {
   const handleDeleteTimesheet = async (timesheetId: number) => {
     if (!currentUser) return;
     try {
-      await apiService.deleteTimesheet(timesheetId);
+      await deleteTimesheetApi(timesheetId);
       await loadAllData(currentUser.id);
     } catch (err) {
       console.error('Failed to delete timesheet entry:', err);
@@ -145,7 +160,7 @@ export const DashboardPage: React.FC = () => {
   ) => {
     if (!currentUser) return;
     try {
-      await apiService.updateTaskStatus(taskId, status);
+      await updateTaskStatusApi(taskId, status);
       await loadAllData(currentUser.id);
     } catch (err) {
       console.error('Failed to update task status:', err);
@@ -156,7 +171,7 @@ export const DashboardPage: React.FC = () => {
   const handleDeleteTask = async (taskId: number) => {
     if (!currentUser) return;
     try {
-      await apiService.deleteTask(taskId);
+      await deleteTaskApi(taskId);
       await loadAllData(currentUser.id);
     } catch (err) {
       console.error('Failed to delete task:', err);
@@ -171,7 +186,7 @@ export const DashboardPage: React.FC = () => {
     due_date: string;
   }) => {
     if (!currentUser) return;
-    await apiService.createTask(currentUser.id, {
+    await createTaskApi(currentUser.id, {
       ...data,
       project_name: currentUser.project_name || 'General',
       assigned_date: new Date().toISOString().split('T')[0],
@@ -188,7 +203,7 @@ export const DashboardPage: React.FC = () => {
     reason: string;
   }) => {
     if (!currentUser) return;
-    await apiService.applyLeave(currentUser.id, data);
+    await applyLeaveApi(currentUser.id, data);
     await loadAllData(currentUser.id);
   };
 
@@ -196,7 +211,7 @@ export const DashboardPage: React.FC = () => {
   const pendingLeavesCount = leaves.filter((l) => l.status === 'Pending').length;
 
   return (
-    <div className="min-h-screen bg-[#12141c] text-slate-100 flex flex-col font-sans">
+    <div className="min-h-screen bg-white text-black dark:bg-[#12141c] dark:text-slate-100 flex flex-col font-sans transition-colors duration-200">
       <Navbar />
 
       <div className="flex flex-1 w-full">

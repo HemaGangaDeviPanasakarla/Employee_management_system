@@ -34,12 +34,12 @@ export const TasksTab: React.FC<TasksTabProps> = ({
   const getStatusBadge = (status: string) => {
     switch (status) {
       case 'Completed':
-        return 'bg-emerald-950/60 text-emerald-400 border border-emerald-800/60';
+        return 'bg-emerald-50 text-emerald-700 border border-emerald-200 dark:bg-emerald-950/60 dark:text-emerald-400 dark:border-emerald-800/60';
       case 'In Progress':
-        return 'bg-blue-950/60 text-blue-400 border border-blue-800/60';
+        return 'bg-blue-50 text-blue-700 border border-blue-200 dark:bg-blue-950/60 dark:text-blue-400 dark:border-blue-800/60';
       case 'Pending':
       default:
-        return 'bg-amber-950/60 text-amber-400 border border-amber-800/60';
+        return 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800/60';
     }
   };
 
@@ -51,11 +51,11 @@ export const TasksTab: React.FC<TasksTabProps> = ({
           <div className="flex items-center gap-2.5">
             <span className="w-1.5 h-6 bg-[#ff5722] rounded-full inline-block"></span>
             <span className="text-xl">✅</span>
-            <h2 className="text-2xl font-extrabold tracking-tight text-white">
+            <h2 className="text-2xl font-extrabold tracking-tight text-black dark:text-white">
               Task Management
             </h2>
           </div>
-          <p className="text-xs font-medium text-slate-400 mt-1 pl-4">
+          <p className="text-xs font-medium text-slate-600 dark:text-slate-400 mt-1 pl-4">
             Manage your personal work items and monitor tasks assigned by your manager.
           </p>
         </div>
@@ -70,7 +70,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({
       </div>
 
       {/* Two Main Tabs: Tab 1: My Tasks | Tab 2: Assigned Tasks */}
-      <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-[#1a1d27] border border-[#2c3245]">
+      <div className="grid grid-cols-2 p-1.5 rounded-2xl bg-slate-100 border border-slate-200 dark:bg-[#1a1d27] dark:border-[#2c3245]">
         <button
           type="button"
           onClick={() => {
@@ -79,14 +79,14 @@ export const TasksTab: React.FC<TasksTabProps> = ({
           }}
           className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer ${taskViewTab === 'my_tasks'
               ? 'bg-[#ff5722] text-white shadow-md shadow-[#ff5722]/20'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-600 hover:text-black dark:text-slate-400 dark:hover:text-white'
             }`}
         >
           <span>📋 My Tasks</span>
           <span
             className={`px-2 py-0.5 text-xs rounded-full font-black ${taskViewTab === 'my_tasks'
                 ? 'bg-white/20 text-white'
-                : 'bg-[#282d3d] text-slate-300'
+                : 'bg-white text-slate-700 border border-slate-200 dark:bg-[#282d3d] dark:text-slate-300 dark:border-transparent'
               }`}
           >
             {myTasks.length}
@@ -101,14 +101,14 @@ export const TasksTab: React.FC<TasksTabProps> = ({
           }}
           className={`py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold transition-all duration-200 flex items-center justify-center gap-2.5 cursor-pointer ${taskViewTab === 'assigned_tasks'
               ? 'bg-[#ff5722] text-white shadow-md shadow-[#ff5722]/20'
-              : 'text-slate-400 hover:text-white'
+              : 'text-slate-600 hover:text-black dark:text-slate-400 dark:hover:text-white'
             }`}
         >
           <span>👑 Assigned Tasks (Manager)</span>
           <span
             className={`px-2 py-0.5 text-xs rounded-full font-black ${taskViewTab === 'assigned_tasks'
                 ? 'bg-white/20 text-white'
-                : 'bg-[#282d3d] text-slate-300'
+                : 'bg-white text-slate-700 border border-slate-200 dark:bg-[#282d3d] dark:text-slate-300 dark:border-transparent'
               }`}
           >
             {assignedTasks.length}
@@ -117,7 +117,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({
       </div>
 
       {/* Status Filter Bar */}
-      <div className="flex items-center gap-2 pb-2 border-b border-[#2c3245] overflow-x-auto">
+      <div className="flex items-center gap-2 pb-2 border-b border-slate-200 dark:border-[#2c3245] overflow-x-auto">
         {['All', 'Pending', 'In Progress', 'Completed'].map((status) => {
           const count =
             status === 'All'
@@ -129,15 +129,15 @@ export const TasksTab: React.FC<TasksTabProps> = ({
               key={status}
               onClick={() => setStatusFilter(status)}
               className={`px-3.5 py-1.5 rounded-xl text-xs font-bold transition-all duration-200 flex items-center gap-2 shrink-0 cursor-pointer ${statusFilter === status
-                  ? 'bg-[#ff5722]/15 text-[#ff7844] border border-[#ff5722]/40 shadow-xs'
-                  : 'text-slate-400 hover:bg-[#202433] hover:text-white'
+                  ? 'bg-orange-50 text-[#e64415] border border-[#ff5722]/40 dark:bg-[#ff5722]/15 dark:text-[#ff7844] dark:border-[#ff5722]/40 shadow-xs'
+                  : 'text-slate-600 hover:bg-slate-100 hover:text-black dark:text-slate-400 dark:hover:bg-[#202433] dark:hover:text-white'
                 }`}
             >
               <span>{status}</span>
               <span
                 className={`px-1.5 py-0.2 text-[10px] rounded-full font-bold ${statusFilter === status
                     ? 'bg-[#ff5722] text-white'
-                    : 'bg-[#282d3d] text-slate-400'
+                    : 'bg-slate-200 text-slate-700 dark:bg-[#282d3d] dark:text-slate-400'
                   }`}
               >
                 {count}
@@ -149,21 +149,21 @@ export const TasksTab: React.FC<TasksTabProps> = ({
 
       {/* Content Area */}
       {loading ? (
-        <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-400">
+        <div className="py-16 flex flex-col items-center justify-center gap-3 text-slate-500 dark:text-slate-400">
           <div className="w-6 h-6 border-2 border-[#ff5722] border-t-transparent rounded-full animate-spin"></div>
           <span className="text-sm font-medium">Loading tasks...</span>
         </div>
       ) : filteredTasks.length === 0 ? (
-        <div className="py-16 text-center flex flex-col items-center justify-center bg-[#202433] rounded-2xl border border-[#2c3245] p-8">
-          <div className="w-16 h-16 rounded-2xl bg-[#282d3d] text-3xl flex items-center justify-center mb-3">
+        <div className="py-16 text-center flex flex-col items-center justify-center bg-slate-50 border border-slate-200 dark:bg-[#202433] rounded-2xl dark:border-[#2c3245] p-8">
+          <div className="w-16 h-16 rounded-2xl bg-slate-200 dark:bg-[#282d3d] text-3xl flex items-center justify-center mb-3">
             {taskViewTab === 'assigned_tasks' ? '🛡️' : '📂'}
           </div>
-          <h4 className="text-base font-bold text-white mb-1">
+          <h4 className="text-base font-bold text-black dark:text-white mb-1">
             {taskViewTab === 'assigned_tasks'
               ? 'No Manager-Assigned Tasks'
               : 'No Personal Tasks Found'}
           </h4>
-          <p className="text-xs text-slate-400 mb-5 max-w-sm">
+          <p className="text-xs text-slate-500 dark:text-slate-400 mb-5 max-w-sm">
             {taskViewTab === 'assigned_tasks'
               ? 'There are currently no tasks assigned to you by your manager. You are completely caught up!'
               : 'You have not added any personal tasks for this category yet.'}
@@ -182,17 +182,17 @@ export const TasksTab: React.FC<TasksTabProps> = ({
           {filteredTasks.map((task) => (
             <div
               key={task.id}
-              className={`bg-[#202433] border border-[#2c3245] rounded-2xl p-5 shadow-sm hover:border-[#ff5722]/50 hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between ${task.priority === 'High'
+              className={`bg-white border border-slate-200 dark:bg-[#202433] dark:border-[#2c3245] rounded-2xl p-5 shadow-sm hover:border-[#ff5722]/50 hover:-translate-y-1 transition-all duration-200 flex flex-col justify-between ${task.priority === 'High'
                   ? 'border-l-4 border-l-rose-500'
                   : task.priority === 'Medium'
                     ? 'border-l-4 border-l-amber-500'
-                    : 'border-l-4 border-l-slate-600'
+                    : 'border-l-4 border-l-slate-400 dark:border-l-slate-600'
                 }`}
             >
               <div>
                 {/* Meta Header */}
                 <div className="flex items-center justify-between gap-2 mb-2.5">
-                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-[#282d3d] text-slate-300">
+                  <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-700 dark:bg-[#282d3d] dark:text-slate-300">
                     {task.project_name || 'General Project'}
                   </span>
                   <span
@@ -204,23 +204,23 @@ export const TasksTab: React.FC<TasksTabProps> = ({
                   </span>
                 </div>
 
-                <h4 className="text-base font-bold text-white mb-1.5 leading-snug">
+                <h4 className="text-base font-bold text-black dark:text-white mb-1.5 leading-snug">
                   {task.title}
                 </h4>
 
                 {task.description && (
-                  <p className="text-xs text-slate-400 mb-4 line-clamp-3 leading-relaxed">
+                  <p className="text-xs text-slate-600 dark:text-slate-400 mb-4 line-clamp-3 leading-relaxed">
                     {task.description}
                   </p>
                 )}
 
-                <div className="flex flex-wrap items-center gap-2 mb-3 text-[11px] text-slate-400">
+                <div className="flex flex-wrap items-center gap-2 mb-3 text-[11px] text-slate-500 dark:text-slate-400">
                   <span
                     className={`px-2 py-0.5 rounded font-bold text-[10px] ${task.priority === 'High'
-                        ? 'bg-rose-950/60 text-rose-400 border border-rose-800/60'
+                        ? 'bg-rose-50 text-rose-700 border border-rose-200 dark:bg-rose-950/60 dark:text-rose-400 dark:border-rose-800/60'
                         : task.priority === 'Medium'
-                          ? 'bg-amber-950/60 text-amber-400 border border-amber-800/60'
-                          : 'bg-[#282d3d] text-slate-300'
+                          ? 'bg-amber-50 text-amber-700 border border-amber-200 dark:bg-amber-950/60 dark:text-amber-400 dark:border-amber-800/60'
+                          : 'bg-slate-100 text-slate-700 dark:bg-[#282d3d] dark:text-slate-300'
                       }`}
                   >
                     {task.priority} Priority
@@ -232,8 +232,8 @@ export const TasksTab: React.FC<TasksTabProps> = ({
               </div>
 
               {/* Footer with Due Date & Status Controller */}
-              <div className="pt-3.5 border-t border-[#2c3245] flex items-center justify-between text-xs gap-2">
-                <span className="text-slate-400 font-medium whitespace-nowrap">
+              <div className="pt-3.5 border-t border-slate-200 dark:border-[#2c3245] flex items-center justify-between text-xs gap-2">
+                <span className="text-slate-600 dark:text-slate-400 font-medium whitespace-nowrap">
                   📅 Due: {task.due_date}
                 </span>
 
@@ -247,7 +247,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({
                         e.target.value as 'Pending' | 'In Progress' | 'Completed'
                       )
                     }
-                    className="px-2 py-1 text-[11px] font-bold bg-[#181b24] text-white border border-[#2c3245] rounded-lg focus:outline-none focus:border-[#ff5722] cursor-pointer"
+                    className="px-2 py-1 text-[11px] font-bold bg-white text-black border border-slate-300 dark:bg-[#181b24] dark:text-white dark:border-[#2c3245] rounded-lg focus:outline-none focus:border-[#ff5722] cursor-pointer"
                   >
                     <option value="Pending">Pending</option>
                     <option value="In Progress">In Progress</option>
@@ -257,7 +257,7 @@ export const TasksTab: React.FC<TasksTabProps> = ({
                   {task.assigned_by_role !== 'Manager' && (
                     <button
                       onClick={() => onDeleteTask(task.id)}
-                      className="p-1 text-slate-400 hover:text-rose-400 transition-colors cursor-pointer"
+                      className="p-1 text-slate-500 hover:text-rose-600 dark:text-slate-400 dark:hover:text-rose-400 transition-colors cursor-pointer"
                       title="Delete Task"
                     >
                       🗑️

@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import type { Employee, RegisterData } from '../types';
-import { apiService } from '../services/api';
+import { getEmployeeByIdApi, loginApi, registerApi } from '../services/apis';
 
 interface AuthContextType {
   currentUser: Employee | null;
@@ -25,8 +25,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const parsed = JSON.parse(saved);
         if (parsed?.id) {
           // Verify with database that this employee exists
-          apiService
-            .getEmployeeById(parsed.id)
+          getEmployeeByIdApi(parsed.id)
             .then((verifiedEmp) => {
               setCurrentUser(verifiedEmp);
               localStorage.setItem(STORAGE_KEY, JSON.stringify(verifiedEmp));
@@ -50,7 +49,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const login = async (email: string, password?: string): Promise<{ success: boolean; error?: string }> => {
     try {
-      const employee = await apiService.login(email, password);
+      const employee = await loginApi(email, password);
       setCurrentUser(employee);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(employee));
       return { success: true };
@@ -62,7 +61,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   const register = async (data: RegisterData): Promise<{ success: boolean; error?: string }> => {
     try {
-      await apiService.register(data);
+      await registerApi(data);
       return { success: true };
     } catch (err: any) {
       const msg = err?.response?.data?.detail || 'Registration failed. Please try again.';
