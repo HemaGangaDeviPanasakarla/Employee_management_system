@@ -1,6 +1,6 @@
 """
 File: backend/seed_db.py
-Purpose: Standalone database seeding script to populate initial PostgreSQL/SQLite records if desired.
+Purpose: Standalone database seeding script to populate initial PostgreSQL 18 records if desired.
 Run manually with: python seed_db.py
 """
 
@@ -23,12 +23,17 @@ def seed():
             print("Database already contains employees. Skipping seed.")
             return
 
+        seed_password = os.environ.get("SEED_DEFAULT_PASSWORD")
+        if not seed_password:
+            print("Error: Set the SEED_DEFAULT_PASSWORD environment variable before running seed_db.py.")
+            return
+
         print("Seeding initial Manager and Team Members into database...")
         # 1. Create Manager
         mgr = Employee(
             name="Alex Turner",
             email="alex.manager@company.com",
-            password=hash_password("password123"),
+            password=hash_password(seed_password),
             department="Management",
             role="Manager",
             designation="Engineering Manager",
@@ -43,7 +48,7 @@ def seed():
             {
                 "name": "Sarah Chen",
                 "email": "sarah.frontend@company.com",
-                "password": hash_password("password123"),
+                "password": hash_password(seed_password),
                 "department": "Frontend",
                 "role": "Employee",
                 "designation": "Senior Frontend Developer",
@@ -53,7 +58,7 @@ def seed():
             {
                 "name": "David Miller",
                 "email": "david.backend@company.com",
-                "password": hash_password("password123"),
+                "password": hash_password(seed_password),
                 "department": "Backend",
                 "role": "Employee",
                 "designation": "Senior Backend Developer",
@@ -63,7 +68,7 @@ def seed():
             {
                 "name": "Elena Rostova",
                 "email": "elena.testing@company.com",
-                "password": hash_password("password123"),
+                "password": hash_password(seed_password),
                 "department": "Testing",
                 "role": "Employee",
                 "designation": "QA Automation Lead",

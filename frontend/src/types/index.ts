@@ -62,21 +62,6 @@ export interface Task {
   due_date: string;
 }
 
-export interface DailyWorkReport {
-  id: number;
-  employee_id: number;
-  employee_name?: string;
-  employee_department?: string;
-  employee_designation?: string;
-  date: string;
-  tasks_summary: string;
-  hours_worked: string;
-  blockers?: string;
-  status: 'Submitted' | 'Reviewed' | 'Approved';
-  manager_feedback?: string;
-  created_at?: string;
-}
-
 export interface AttendanceRecord {
   id: number;
   employee_id: number;
@@ -115,7 +100,6 @@ export interface DashboardStats {
   leaves_used: number;
   leaves_pending: number;
   timesheets_count?: number;
-  reports_submitted?: number;
 }
 
 export interface DashboardSummary {
@@ -124,7 +108,6 @@ export interface DashboardSummary {
   recent_tasks: Task[];
   today_attendance: AttendanceRecord | null;
   recent_timesheets?: Timesheet[];
-  recent_reports?: DailyWorkReport[];
 }
 
 export interface TeamMemberItem {
@@ -151,52 +134,4 @@ export interface IndividualMemberDetail {
   };
   tasks: Task[];
   leaves: LeaveRecord[];
-}
-
-export interface TeamOverview {
-  department: string;
-  lead_title: string;
-  headcount: number;
-  total_tasks: number;
-  completed_tasks: number;
-  in_progress_tasks: number;
-  pending_tasks: number;
-  completion_rate: number;
-}
-
-export interface EmployeePerformance {
-  employee: Employee;
-  total_tasks: number;
-  completed_tasks: number;
-  in_progress_tasks: number;
-  pending_tasks: number;
-  completion_rate: number;
-  attendance_status_today: string;
-  reports_count: number;
-  performance_score: number;
-}
-
-export interface ManagerStats {
-  total_team_members: number;
-  total_projects: number;
-  total_tasks: number;
-  completed_tasks: number;
-  in_progress_tasks: number;
-  pending_tasks: number;
-  overall_completion_rate: number;
-  overall_performance_score: number;
-  today_present_count: number;
-  today_attendance_rate: number;
-  pending_leave_requests: number;
-  reports_submitted_today: number;
-}
-
-export interface ManagerDashboardSummary {
-  manager: Employee;
-  stats: ManagerStats;
-  projects: Project[];
-  team_overview: TeamOverview[];
-  employee_performances: EmployeePerformance[];
-  recent_work_reports: DailyWorkReport[];
-  recent_tasks: Task[];
 }

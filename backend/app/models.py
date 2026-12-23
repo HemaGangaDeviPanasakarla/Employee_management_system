@@ -8,12 +8,11 @@ Models:
   - Project: Team projects managed by managers, with associated members and milestone progress.
   - Task: Tasks with self-assigned vs manager-assigned tracking, due dates, and statuses.
   - Timesheet: Daily timesheet entries with project, work description, and hours worked.
-  - DailyWorkReport: Daily logs maintained for backwards compatibility.
   - Attendance: Daily clock-in/clock-out attendance records with validation against duplicates.
   - Leave: Leave applications with approval statuses and balance tracking.
 """
 
-from sqlalchemy import Column, Integer, String, Text, ForeignKey, Float
+from sqlalchemy import Column, Integer, String, Text, ForeignKey
 from sqlalchemy.orm import relationship
 
 try:
@@ -41,7 +40,6 @@ class Employee(Base):
     timesheets = relationship("Timesheet", back_populates="employee", cascade="all, delete-orphan")
     attendance_records = relationship("Attendance", back_populates="employee", cascade="all, delete-orphan")
     leaves = relationship("Leave", back_populates="employee", cascade="all, delete-orphan")
-    work_reports = relationship("DailyWorkReport", back_populates="employee", cascade="all, delete-orphan")
     projects_managed = relationship("Project", back_populates="manager")
     team_members = relationship("Employee", backref="manager", remote_side=[id])
 
@@ -99,23 +97,6 @@ class Timesheet(Base):
 
     # Relationships
     employee = relationship("Employee", back_populates="timesheets")
-
-
-class DailyWorkReport(Base):
-    __tablename__ = "daily_work_reports"
-
-    id = Column(Integer, primary_key=True, index=True)
-    employee_id = Column(Integer, ForeignKey("employees.id"), nullable=False, index=True)
-    date = Column(String, nullable=False)          # YYYY-MM-DD
-    tasks_summary = Column(Text, nullable=False)
-    hours_worked = Column(String, default="8.0 hrs")
-    blockers = Column(Text, nullable=True, default="")
-    status = Column(String, default="Submitted")    # Submitted, Reviewed
-    manager_feedback = Column(Text, nullable=True, default="")
-    created_at = Column(String, nullable=True)
-
-    # Relationships
-    employee = relationship("Employee", back_populates="work_reports")
 
 
 class Attendance(Base):

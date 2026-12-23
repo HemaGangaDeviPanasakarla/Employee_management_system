@@ -8,7 +8,6 @@ interface AuthContextType {
   login: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
   register: (data: RegisterData) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
-  switchUser: (employee: Employee) => void;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -42,7 +41,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
             });
           return;
         }
-      } catch (e) {
+      } catch {
         localStorage.removeItem(STORAGE_KEY);
       }
     }
@@ -76,13 +75,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     localStorage.removeItem(STORAGE_KEY);
   };
 
-  const switchUser = (employee: Employee) => {
-    setCurrentUser(employee);
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(employee));
-  };
-
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, register, logout, switchUser }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

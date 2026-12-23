@@ -2,7 +2,6 @@ import React from 'react';
 import { AuthProvider, useAuth } from './context/AuthContext';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
-import './App.css';
 
 const AppContent: React.FC = () => {
   const { currentUser, loading } = useAuth();

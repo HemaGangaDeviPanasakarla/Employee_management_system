@@ -18,46 +18,41 @@ Features:
           - Task Assignment Dialog (assign task to team member, updates counts & appears in employee's Assigned Tasks)
 """
 
-import os
 import hashlib
 import secrets
 from datetime import datetime
-from typing import List, Optional, Dict, Any
+from typing import List, Optional
 
-from fastapi import FastAPI, Depends, HTTPException, status, Query
+from fastapi import FastAPI, Depends, HTTPException, status
 from fastapi.middleware.cors import CORSMiddleware
 from sqlalchemy.orm import Session
 from sqlalchemy import text
 
 try:
     from app.database import engine, SessionLocal, Base
-    from app.models import Employee, Project, Task, Timesheet, DailyWorkReport, Attendance, Leave
+    from app.models import Employee, Project, Task, Timesheet, Attendance, Leave
     from app.schemas import (
-        RegisterRequest, LoginRequest, EmployeeResponse, EmployeeCreate,
+        RegisterRequest, LoginRequest, EmployeeResponse,
         TimesheetCreate, TimesheetUpdate, TimesheetResponse,
-        ProjectResponse, ProjectCreate, ProjectUpdate,
-        TaskResponse, TaskCreate, TaskUpdate, TaskStatusUpdate,
-        DailyWorkReportResponse, DailyWorkReportCreate, DailyWorkReportReview,
-        AttendanceResponse, AttendanceCreate, ClockInRequest,
+        ProjectResponse,
+        TaskResponse, TaskCreate, TaskStatusUpdate,
+        AttendanceResponse, ClockInRequest,
         LeaveResponse, LeaveCreate, LeaveStatusUpdate,
         DashboardSummaryResponse, DashboardStats,
-        TeamMemberItem, IndividualMemberDetailResponse,
-        ManagerDashboardResponse, ManagerStats, TeamOverview, EmployeePerformance
+        TeamMemberItem, IndividualMemberDetailResponse
     )
 except ImportError:
     from database import engine, SessionLocal, Base
-    from models import Employee, Project, Task, Timesheet, DailyWorkReport, Attendance, Leave
+    from models import Employee, Project, Task, Timesheet, Attendance, Leave
     from schemas import (
-        RegisterRequest, LoginRequest, EmployeeResponse, EmployeeCreate,
+        RegisterRequest, LoginRequest, EmployeeResponse,
         TimesheetCreate, TimesheetUpdate, TimesheetResponse,
-        ProjectResponse, ProjectCreate, ProjectUpdate,
-        TaskResponse, TaskCreate, TaskUpdate, TaskStatusUpdate,
-        DailyWorkReportResponse, DailyWorkReportCreate, DailyWorkReportReview,
-        AttendanceResponse, AttendanceCreate, ClockInRequest,
+        ProjectResponse,
+        TaskResponse, TaskCreate, TaskStatusUpdate,
+        AttendanceResponse, ClockInRequest,
         LeaveResponse, LeaveCreate, LeaveStatusUpdate,
         DashboardSummaryResponse, DashboardStats,
-        TeamMemberItem, IndividualMemberDetailResponse,
-        ManagerDashboardResponse, ManagerStats, TeamOverview, EmployeePerformance
+        TeamMemberItem, IndividualMemberDetailResponse
     )
 
 app = FastAPI(
@@ -66,10 +61,16 @@ app = FastAPI(
     version="4.0.0"
 )
 
-# CORS configuration
+# CORS configuration (allows local dev origins on any port, e.g. 5173, 5174)
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["http://localhost:5173", "http://127.0.0.1:5173", "*"],
+    allow_origins=[
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "http://localhost:5174",
+        "http://127.0.0.1:5174",
+    ],
+    allow_origin_regex=r"^https?://(localhost|127\.0\.0\.1)(:\d+)?$",
     allow_credentials=True,
     allow_methods=["*"],
     allow_headers=["*"],
@@ -104,57 +105,24 @@ def on_startup():
     init_db()
 
 def init_db():
-    try:
-        # Create all declared tables
-        Base.metadata.create_all(bind=engine)
+    # Create all declared tables in PostgreSQL 18
+    Base.metadata.create_all(bind=engine)
 
-        # Ensure schema migrations if tables pre-existed
-        with engine.connect() as conn:
-            dialect = engine.dialect.name
-            if dialect == "postgresql":
-                conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'Employee';"))
-                conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS password VARCHAR;"))
-                conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS designation VARCHAR DEFAULT 'Employee';"))
-                conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS manager_id INTEGER;"))
-                conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS project_name VARCHAR;"))
-                conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS created_by_id INTEGER;"))
-                conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_by_role VARCHAR DEFAULT 'Self';"))
-                conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_name VARCHAR DEFAULT 'General';"))
-                conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_id INTEGER;"))
-                conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_date VARCHAR;"))
-                conn.commit()
-            elif dialect == "sqlite":
-                cols = [c[1] for c in conn.execute(text("PRAGMA table_info(employees);")).fetchall()]
-                if "password" not in cols:
-                    conn.execute(text("ALTER TABLE employees ADD COLUMN password VARCHAR;"))
-                if "role" not in cols:
-                    conn.execute(text("ALTER TABLE employees ADD COLUMN role VARCHAR DEFAULT 'Employee';"))
-                if "designation" not in cols:
-                    conn.execute(text("ALTER TABLE employees ADD COLUMN designation VARCHAR DEFAULT 'Employee';"))
-                if "manager_id" not in cols:
-                    conn.execute(text("ALTER TABLE employees ADD COLUMN manager_id INTEGER;"))
-                if "project_name" not in cols:
-                    conn.execute(text("ALTER TABLE employees ADD COLUMN project_name VARCHAR;"))
+    # Ensure schema migrations if tables pre-existed
+    with engine.connect() as conn:
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS role VARCHAR DEFAULT 'Employee';"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS password VARCHAR;"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS designation VARCHAR DEFAULT 'Employee';"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS manager_id INTEGER;"))
+        conn.execute(text("ALTER TABLE employees ADD COLUMN IF NOT EXISTS project_name VARCHAR;"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS created_by_id INTEGER;"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_by_role VARCHAR DEFAULT 'Self';"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_name VARCHAR DEFAULT 'General';"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_id INTEGER;"))
+        conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_date VARCHAR;"))
+        conn.commit()
 
-                task_cols = [c[1] for c in conn.execute(text("PRAGMA table_info(tasks);")).fetchall()]
-                if "created_by_id" not in task_cols:
-                    conn.execute(text("ALTER TABLE tasks ADD COLUMN created_by_id INTEGER;"))
-                if "assigned_by_role" not in task_cols:
-                    conn.execute(text("ALTER TABLE tasks ADD COLUMN assigned_by_role VARCHAR DEFAULT 'Self';"))
-                if "project_name" not in task_cols:
-                    conn.execute(text("ALTER TABLE tasks ADD COLUMN project_name VARCHAR DEFAULT 'General';"))
-                if "project_id" not in task_cols:
-                    conn.execute(text("ALTER TABLE tasks ADD COLUMN project_id INTEGER;"))
-                if "assigned_date" not in task_cols:
-                    conn.execute(text("ALTER TABLE tasks ADD COLUMN assigned_date VARCHAR;"))
-                conn.commit()
-
-        print("Database schema verified successfully.")
-    except Exception as e:
-        print(f"Startup notice: {e}")
-
-# Run schema initialization on module load
-init_db()
+    print("PostgreSQL 18 database schema verified successfully.")
 
 
 # ---------------- 1. Health & Root ---------------- #

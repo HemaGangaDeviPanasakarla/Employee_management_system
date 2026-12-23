@@ -10,7 +10,6 @@ import type {
   DashboardSummary,
   TeamMemberItem,
   IndividualMemberDetail,
-  ManagerDashboardSummary,
 } from '../types';
 
 const API = axios.create({
@@ -32,14 +31,6 @@ export const apiService = {
     return response.data;
   },
 
-  async getAllEmployees(department?: string, role?: string): Promise<Employee[]> {
-    const params: Record<string, string> = {};
-    if (department && department !== 'All') params.department = department;
-    if (role && role !== 'All') params.role = role;
-    const response = await API.get<Employee[]>('/employees', { params });
-    return response.data;
-  },
-
   async getEmployeeById(id: number): Promise<Employee> {
     const response = await API.get<Employee>(`/employees/${id}`);
     return response.data;
@@ -49,15 +40,6 @@ export const apiService = {
   async getDashboardSummary(employeeId: number): Promise<DashboardSummary> {
     const response = await API.get<DashboardSummary>(
       `/employees/${employeeId}/dashboard-summary`
-    );
-    return response.data;
-  },
-
-  async getManagerDashboardSummary(managerId?: number): Promise<ManagerDashboardSummary> {
-    const params = managerId ? { manager_id: managerId } : {};
-    const response = await API.get<ManagerDashboardSummary>(
-      '/manager/dashboard-summary',
-      { params }
     );
     return response.data;
   },
@@ -190,16 +172,6 @@ export const apiService = {
       `/employees/${employeeId}/leaves`,
       leave
     );
-    return response.data;
-  },
-
-  async updateLeaveStatus(
-    leaveId: number,
-    status: 'Approved' | 'Rejected'
-  ): Promise<LeaveRecord> {
-    const response = await API.patch<LeaveRecord>(`/leaves/${leaveId}/status`, {
-      status,
-    });
     return response.data;
   },
 
