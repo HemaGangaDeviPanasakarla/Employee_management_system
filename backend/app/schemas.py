@@ -4,25 +4,49 @@ Purpose: Pydantic schemas for data validation and Swagger UI documentation.
 Covers Authentication, Employee Dashboard, Timesheet, Tasks, Attendance, My Leaves, and Manager My Team modules.
 """
 
-from pydantic import BaseModel, ConfigDict, Field, EmailStr
+import re
+from pydantic import BaseModel, ConfigDict, Field, field_validator
 from typing import Optional, List, Dict
 
 
 # ---------------- Employee & Auth Schemas ---------------- #
 class RegisterRequest(BaseModel):
     name: str = Field(..., min_length=2, json_schema_extra={"example": "Jane Doe"})
-    email: EmailStr = Field(..., json_schema_extra={"example": "jane.doe@company.com"})
+    email: str = Field(..., json_schema_extra={"example": "jane.doe@company.com"})
     password: str = Field(..., min_length=4, json_schema_extra={"example": "********"})
     confirm_password: Optional[str] = Field(None, json_schema_extra={"example": "********"})
     role: str = Field("Employee", json_schema_extra={"example": "Employee"})  # "Employee" or "Manager"
     department: Optional[str] = Field("Engineering", json_schema_extra={"example": "Frontend"})
     designation: Optional[str] = Field(None, json_schema_extra={"example": "Frontend Developer"})
-    project_name: Optional[str] = Field(None, json_schema_extra={"example": "Customer Portal"})
+    manager_id: Optional[int] = Field(None, json_schema_extra={"example": 2})
+    project_name: Optional[str] = Field(None, json_schema_extra={"example": "Ent 2.0"})
+    project_description: Optional[str] = Field(None, json_schema_extra={"example": ""})
+    project_department: Optional[str] = Field(None, json_schema_extra={"example": ""})
+    project_status: Optional[str] = Field(None, json_schema_extra={"example": ""})
+    project_progress: Optional[int] = Field(None, ge=0, le=100)
+    project_start_date: Optional[str] = Field(None, json_schema_extra={"example": "2026-12-01"})
+    project_due_date: Optional[str] = Field(None, json_schema_extra={"example": "2027-03-31"})
+
+    @field_validator("email")
+    @classmethod
+    def validate_email_format(cls, value: str) -> str:
+        clean = value.strip().lower()
+        if not re.match(r"^[^@\s]+@[^@\s]+\.[^@\s]+$", clean):
+            raise ValueError("Please provide a valid email address.")
+        return clean
 
 
 class LoginRequest(BaseModel):
     email: str = Field(..., json_schema_extra={"example": "user@company.com"})
     password: Optional[str] = Field(None, json_schema_extra={"example": "********"})
+
+
+class ManagerOptionResponse(BaseModel):
+    id: int
+    name: str
+    department: str
+    project_name: Optional[str] = None
+    model_config = ConfigDict(from_attributes=True)
 
 
 class EmployeeResponse(BaseModel):
@@ -31,10 +55,16 @@ class EmployeeResponse(BaseModel):
     email: str
     department: str
     role: str = "Employee"
-    designation: str = "Employee"
+    designation: Optional[str] = None
     manager_id: Optional[int] = None
+    manager_name: Optional[str] = None
     project_name: Optional[str] = None
     model_config = ConfigDict(from_attributes=True)
+
+
+class LoginResponse(EmployeeResponse):
+    access_token: str
+    token_type: str = "bearer"
 
 
 # ---------------- Timesheet Schemas ---------------- #
@@ -65,15 +95,25 @@ class TimesheetResponse(BaseModel):
 
 
 # ---------------- Project Schemas ---------------- #
+class ProjectUpsertRequest(BaseModel):
+    name: str = Field(..., min_length=1, json_schema_extra={"example": "Ent 2.0"})
+    description: Optional[str] = Field(None, json_schema_extra={"example": ""})
+    department: Optional[str] = Field(None, json_schema_extra={"example": ""})
+    status: Optional[str] = Field(None, json_schema_extra={"example": ""})
+    progress: Optional[int] = Field(None, ge=0, le=100, json_schema_extra={"example": 0})
+    start_date: Optional[str] = Field(None, json_schema_extra={"example": "2026-12-01"})
+    due_date: Optional[str] = Field(None, json_schema_extra={"example": "2027-03-31"})
+
+
 class ProjectResponse(BaseModel):
     id: int
     name: str
-    description: Optional[str] = ""
-    department: str
-    status: str
-    progress: int
-    start_date: str
-    due_date: str
+    description: Optional[str] = None
+    department: Optional[str] = None
+    status: Optional[str] = None
+    progress: int = 0
+    start_date: Optional[str] = None
+    due_date: Optional[str] = None
     manager_id: Optional[int] = None
     team_members_count: int = 0
     team_members: List[EmployeeResponse] = []
@@ -185,6 +225,8 @@ class TeamMemberItem(BaseModel):
     name: str
     email: str
     role: str
+    designation: Optional[str] = None
+    department: Optional[str] = None
     project_name: str
     task_summary: str
     total_tasks: int
@@ -199,3 +241,4 @@ class IndividualMemberDetailResponse(BaseModel):
     stats: Dict[str, int]  # total_tasks, completed_tasks, in_progress_tasks, pending_tasks
     tasks: List[TaskResponse]
     leaves: List[LeaveResponse]
+    timesheets: List[TimesheetResponse] = []

@@ -1,5 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useAuth } from '../context/AuthContext';
+import { getManagersApi } from '../services/apis';
+import type { ManagerOption } from '../types';
 
 const MailIcon = () => (
   <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
@@ -68,12 +70,31 @@ const CheckCircleIcon = () => (
   </svg>
 );
 
+const BriefcaseIcon = () => (
+  <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+    <rect x="2" y="7" width="20" height="14" rx="2" />
+    <path d="M16 7V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v2" />
+  </svg>
+);
+
 const SpinnerIcon = () => (
   <svg className="w-4 h-4 animate-spin" viewBox="0 0 24 24" fill="none">
     <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="3" />
     <path className="opacity-90" fill="currentColor" d="M4 12a8 8 0 0 1 8-8v3a5 5 0 0 0-5 5H4z" />
   </svg>
 );
+
+const EMPLOYEE_ROLE_OPTIONS = [
+  'Frontend',
+  'Backend',
+  'Full Stack',
+  'DevOps',
+  'QA / Testing',
+  'UI/UX Designer',
+  'Data Engineer',
+  'Mobile Developer',
+  'Other',
+];
 
 export const LoginPage: React.FC = () => {
   const { login, register } = useAuth();
@@ -92,13 +113,46 @@ export const LoginPage: React.FC = () => {
   const [regPassword, setRegPassword] = useState('');
   const [regConfirmPassword, setRegConfirmPassword] = useState('');
   const [regRole, setRegRole] = useState<'Employee' | 'Manager'>('Employee');
+  const [regManagerId, setRegManagerId] = useState<string>('');
+  const [regDesignation, setRegDesignation] = useState<string>('');
+  const [regCustomDesignation, setRegCustomDesignation] = useState<string>('');
+  const [regProjectName, setRegProjectName] = useState('');
+  const [regProjectStartDate, setRegProjectStartDate] = useState('');
+  const [regProjectDueDate, setRegProjectDueDate] = useState('');
   const [showRegPassword, setShowRegPassword] = useState(false);
   const [showRegConfirm, setShowRegConfirm] = useState(false);
+
+  // Available managers fetched dynamically from backend
+  const [managers, setManagers] = useState<ManagerOption[]>([]);
+  const [loadingManagers, setLoadingManagers] = useState(false);
 
   // Feedback states
   const [error, setError] = useState('');
   const [successMessage, setSuccessMessage] = useState('');
   const [loading, setLoading] = useState(false);
+
+  useEffect(() => {
+    if (authMode !== 'signup') return;
+    let active = true;
+    setLoadingManagers(true);
+    getManagersApi()
+      .then((list) => {
+        if (!active) return;
+        setManagers(list);
+      })
+      .catch((err) => {
+        console.error('Failed to load managers:', err);
+        if (active) setManagers([]);
+      })
+      .finally(() => {
+        if (active) setLoadingManagers(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [authMode]);
+
+  const selectedManager = managers.find((m) => String(m.id) === regManagerId) || null;
 
   const validateEmail = (email: string) => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -168,6 +222,27 @@ export const LoginPage: React.FC = () => {
       setError('Password and Confirm Password do not match.');
       return;
     }
+    if (regRole === 'Employee' && managers.length > 0 && !regManagerId) {
+      setError('Please select your reporting manager.');
+      return;
+    }
+
+    if (regRole === 'Employee' && managers.length > 0 && !regManagerId) {
+      setError('Please select your reporting manager.');
+      return;
+    }
+    const finalDesignation =
+      regRole === 'Employee'
+        ? (regDesignation === 'Other' ? regCustomDesignation.trim() : regDesignation.trim()) || null
+        : null;
+    if (regRole === 'Employee' && !finalDesignation) {
+      setError('Please select or enter your role (e.g. Frontend, Backend, DevOps).');
+      return;
+    }
+    if (regRole === 'Manager' && regProjectStartDate && regProjectDueDate && regProjectDueDate < regProjectStartDate) {
+      setError('Project due date cannot be earlier than start date.');
+      return;
+    }
 
     setLoading(true);
     const result = await register({
@@ -177,6 +252,16 @@ export const LoginPage: React.FC = () => {
       confirm_password: regConfirmPassword,
       role: regRole,
       department: regRole === 'Manager' ? 'Management' : 'Engineering',
+      designation: finalDesignation || undefined,
+      manager_id: regRole === 'Employee' && regManagerId ? Number(regManagerId) : null,
+      project_name:
+        regRole === 'Manager'
+          ? regProjectName.trim() || null
+          : selectedManager?.project_name || null,
+      project_start_date:
+        regRole === 'Manager' ? regProjectStartDate || null : null,
+      project_due_date:
+        regRole === 'Manager' ? regProjectDueDate || null : null,
     });
     setLoading(false);
 
@@ -191,6 +276,12 @@ export const LoginPage: React.FC = () => {
       setRegPassword('');
       setRegConfirmPassword('');
       setRegRole('Employee');
+      setRegManagerId('');
+      setRegDesignation('');
+      setRegCustomDesignation('');
+      setRegProjectName('');
+      setRegProjectStartDate('');
+      setRegProjectDueDate('');
       setAuthMode('signin');
     }
   };
@@ -199,7 +290,7 @@ export const LoginPage: React.FC = () => {
     'w-full pl-9 pr-3 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all placeholder:text-slate-500';
 
   return (
-    <div className="relative min-h-screen lg:h-screen bg-[#0c0f16] text-slate-100 overflow-x-hidden lg:overflow-hidden flex flex-col">
+    <div className="relative min-h-screen bg-[#0c0f16] text-slate-100 overflow-x-hidden flex flex-col">
       {/* Ambient Background Layers */}
       <div className="pointer-events-none absolute inset-0 auth-grid-bg" />
       <div className="pointer-events-none absolute -top-40 -left-32 w-[540px] h-[540px] rounded-full bg-[#ff5722]/[0.12] blur-[120px]" />
@@ -458,7 +549,13 @@ export const LoginPage: React.FC = () => {
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => setRegRole('Employee')}
+                      onClick={() => {
+                        setRegRole('Employee');
+                        setRegProjectName('');
+                        setRegProjectStartDate('');
+                        setRegProjectDueDate('');
+                        setError('');
+                      }}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                         regRole === 'Employee'
                           ? 'border-[#ff5722]/70 bg-[#ff5722]/10 text-white ring-1 ring-[#ff5722]/30'
@@ -481,7 +578,13 @@ export const LoginPage: React.FC = () => {
 
                     <button
                       type="button"
-                      onClick={() => setRegRole('Manager')}
+                      onClick={() => {
+                        setRegRole('Manager');
+                        setRegManagerId('');
+                        setRegDesignation('');
+                        setRegCustomDesignation('');
+                        setError('');
+                      }}
                       className={`p-2.5 rounded-xl border text-left transition-all cursor-pointer flex items-center gap-2.5 ${
                         regRole === 'Manager'
                           ? 'border-amber-500/70 bg-amber-500/10 text-white ring-1 ring-amber-500/30'
@@ -503,6 +606,168 @@ export const LoginPage: React.FC = () => {
                     </button>
                   </div>
                 </div>
+
+                {/* Dynamic Manager Selection & Job Role (Employee) or Project Assignment (Manager) */}
+                {regRole === 'Employee' ? (
+                  <div className="space-y-3">
+                    <div>
+                      <label
+                        htmlFor="reg-designation"
+                        className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                      >
+                        Job Role / Specialization *
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">
+                          <BriefcaseIcon />
+                        </span>
+                        <select
+                          id="reg-designation"
+                          value={regDesignation}
+                          onChange={(e) => {
+                            setRegDesignation(e.target.value);
+                            if (e.target.value !== 'Other') setRegCustomDesignation('');
+                          }}
+                          required
+                          className="w-full pl-9 pr-8 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all cursor-pointer"
+                        >
+                          <option value="" className="bg-[#0e111a] text-slate-400">
+                            Select role (e.g. Frontend, Backend, DevOps)
+                          </option>
+                          {EMPLOYEE_ROLE_OPTIONS.map((opt) => (
+                            <option key={opt} value={opt} className="bg-[#0e111a] text-slate-100">
+                              {opt === 'Other' ? 'Other (Enter manually)' : opt}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {regDesignation === 'Other' && (
+                        <input
+                          type="text"
+                          required
+                          placeholder="Enter your role (e.g. Cloud Architect, SRE)"
+                          value={regCustomDesignation}
+                          onChange={(e) => setRegCustomDesignation(e.target.value)}
+                          className="mt-2 w-full px-3.5 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all placeholder:text-slate-500"
+                        />
+                      )}
+                    </div>
+
+                    <div>
+                      <label
+                        htmlFor="reg-manager"
+                        className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                      >
+                        Reporting Manager {managers.length > 0 ? '*' : ''}
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none flex items-center justify-center [&>svg]:w-4 [&>svg]:h-4">
+                          <UsersIcon />
+                        </span>
+                        <select
+                          id="reg-manager"
+                          value={regManagerId}
+                          onChange={(e) => setRegManagerId(e.target.value)}
+                          required={managers.length > 0}
+                          disabled={loadingManagers || managers.length === 0}
+                          className="w-full pl-9 pr-8 py-2 text-sm bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all disabled:opacity-60 cursor-pointer"
+                        >
+                          <option value="" className="bg-[#0e111a] text-slate-400">
+                            {loadingManagers
+                              ? 'Loading available managers...'
+                              : managers.length === 0
+                                ? 'No managers registered yet'
+                                : 'Select your reporting manager'}
+                          </option>
+                          {managers.map((mgr) => (
+                            <option key={mgr.id} value={mgr.id} className="bg-[#0e111a] text-slate-100">
+                              {mgr.name}
+                              {mgr.project_name ? ` — ${mgr.project_name}` : ` (${mgr.department})`}
+                            </option>
+                          ))}
+                        </select>
+                      </div>
+                      {selectedManager && (
+                        <div className="mt-1.5 flex items-center gap-2 px-3 py-1.5 rounded-lg bg-[#ff5722]/10 border border-[#ff5722]/20 text-[11px] text-[#ffb196]">
+                          <span>
+                            Manager: <strong className="text-white">{selectedManager.name}</strong>
+                            {' • '}
+                            Project:{' '}
+                            <strong className="text-white">
+                              {selectedManager.project_name || 'Not assigned yet'}
+                            </strong>
+                          </span>
+                        </div>
+                      )}
+                      {!loadingManagers && managers.length === 0 && (
+                        <p className="mt-1 text-[11px] text-slate-400">
+                          No managers exist yet. Register a manager first or continue without a manager.
+                        </p>
+                      )}
+                    </div>
+                  </div>
+                ) : (
+                  <div className="space-y-2.5">
+                    <div>
+                      <label
+                        htmlFor="reg-project"
+                        className="block text-[11px] font-semibold text-slate-300 mb-1 uppercase tracking-wider"
+                      >
+                        Assigned Project Name
+                      </label>
+                      <div className="relative">
+                        <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-500 pointer-events-none">
+                          <BriefcaseIcon />
+                        </span>
+                        <input
+                          id="reg-project"
+                          type="text"
+                          placeholder="e.g. Ent 2.0 or CSOD"
+                          className={inputClass}
+                          value={regProjectName}
+                          onChange={(e) => setRegProjectName(e.target.value)}
+                        />
+                      </div>
+                    </div>
+                    {regProjectName.trim() && (
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <label
+                            htmlFor="reg-project-start"
+                            className="block text-[10px] font-semibold text-slate-400 mb-1 uppercase tracking-wider"
+                          >
+                            Start Date (Optional)
+                          </label>
+                          <input
+                            id="reg-project-start"
+                            type="date"
+                            className="w-full px-3 py-2 text-xs bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all"
+                            value={regProjectStartDate}
+                            onChange={(e) => setRegProjectStartDate(e.target.value)}
+                          />
+                        </div>
+                        <div>
+                          <label
+                            htmlFor="reg-project-due"
+                            className="block text-[10px] font-semibold text-slate-400 mb-1 uppercase tracking-wider"
+                          >
+                            End Date (Optional)
+                          </label>
+                          <input
+                            id="reg-project-due"
+                            type="date"
+                            className="w-full px-3 py-2 text-xs bg-[#0e111a] text-slate-100 border border-white/[0.09] rounded-xl focus:outline-none focus:border-[#ff5722]/70 focus:ring-2 focus:ring-[#ff5722]/20 transition-all"
+                            value={regProjectDueDate}
+                            onChange={(e) => setRegProjectDueDate(e.target.value)}
+                          />
+                        </div>
+                      </div>
+                    )}
+                    <p className="text-[11px] text-slate-400">
+                      Employees who select you during registration will automatically map to this project.
+                    </p>
+                  </div>
+                )}
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   <div>

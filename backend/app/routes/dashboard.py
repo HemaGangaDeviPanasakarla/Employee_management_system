@@ -1,26 +1,29 @@
 """
 File: backend/app/routes/dashboard.py
-Purpose: Dashboard summary API route.
+Purpose: Dashboard summary API route protected by RBAC.
 """
 
 from datetime import datetime
 
-from fastapi import APIRouter, Depends, HTTPException
+from fastapi import APIRouter, Depends
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.models import Employee, Task, Attendance, Leave
 from app.schemas import DashboardSummaryResponse, DashboardStats, TaskResponse
+from app.security import build_employee_response_dict, ensure_self_or_direct_manager, get_current_user
 
 router = APIRouter(tags=["Dashboard"])
 
 
 @router.get("/employees/{employee_id}/dashboard-summary", response_model=DashboardSummaryResponse)
-def get_dashboard_summary_api(employee_id: int, db: Session = Depends(get_db)):
-    """Personal dashboard stats and recent activity for the logged-in user."""
-    employee = db.query(Employee).filter(Employee.id == employee_id).first()
-    if not employee:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def get_dashboard_summary_api(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Personal dashboard stats and recent activity (self or direct manager only)."""
+    employee = ensure_self_or_direct_manager(employee_id, current_user, db)
 
     tasks = db.query(Task).filter(Task.employee_id == employee_id).all()
     attendance_records = db.query(Attendance).filter(Attendance.employee_id == employee_id).all()
@@ -57,6 +60,9 @@ def get_dashboard_summary_api(employee_id: int, db: Session = Depends(get_db)):
         .limit(5)
         .all()
     )
+    emp_dict = build_employee_response_dict(employee, db)
+    resolved_project = emp_dict["project_name"] or "General"
+
     recent_tasks = [
         TaskResponse(
             id=t.id,
@@ -66,7 +72,7 @@ def get_dashboard_summary_api(employee_id: int, db: Session = Depends(get_db)):
             created_by_id=t.created_by_id,
             assigned_by_role=t.assigned_by_role or "Self",
             project_id=t.project_id,
-            project_name=t.project_name or "General",
+            project_name=t.project_name or resolved_project,
             title=t.title,
             description=t.description or "",
             priority=t.priority,
@@ -78,7 +84,7 @@ def get_dashboard_summary_api(employee_id: int, db: Session = Depends(get_db)):
     ]
 
     return DashboardSummaryResponse(
-        employee=employee,
+        employee=emp_dict,
         stats=stats,
         recent_tasks=recent_tasks,
         today_attendance=today_attendance,

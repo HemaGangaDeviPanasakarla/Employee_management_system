@@ -27,6 +27,7 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
   }
 
   const { employee, stats, recent_tasks, today_attendance } = summary;
+  const isManager = employee.role === 'Manager';
 
   return (
     <div className="space-y-6 animate-fade-in">
@@ -43,8 +44,23 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             Welcome back, {employee.name}! 👋
           </h2>
           <p className="text-xs text-slate-600 dark:text-slate-400 font-medium">
+            {employee.designation ? `${employee.designation} • ` : ''}
             {employee.role || 'Employee'} • {employee.department} Department
           </p>
+          <div className="flex flex-wrap items-center gap-2 mt-3">
+            {!isManager && (
+              <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-slate-100 text-slate-700 border border-slate-200 dark:bg-[#181b24] dark:text-slate-200 dark:border-[#2c3245]">
+                <span>👤 Manager:</span>
+                <span className="text-[#e64415] dark:text-[#ff8a61]">
+                  {employee.manager_name || 'Not Assigned'}
+                </span>
+              </span>
+            )}
+            <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-orange-50 text-[#e64415] border border-orange-200 dark:bg-[#ff5722]/15 dark:text-[#ff8a61] dark:border-[#ff5722]/30">
+              <span>💼 Project:</span>
+              <span>{employee.project_name || 'Not Assigned'}</span>
+            </span>
+          </div>
         </div>
 
         {/* Clock In/Out Widget */}
@@ -230,6 +246,28 @@ export const OverviewTab: React.FC<OverviewTabProps> = ({
             <div className="flex justify-between items-center">
               <span className="text-slate-500 dark:text-slate-400 font-medium">Department</span>
               <span className="font-bold text-black dark:text-slate-200">{employee.department}</span>
+            </div>
+            {employee.designation && (
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Specialization</span>
+                <span className="font-bold text-indigo-700 dark:text-indigo-300 truncate max-w-[140px]">
+                  {employee.designation}
+                </span>
+              </div>
+            )}
+            {!isManager && (
+              <div className="flex justify-between items-center gap-2">
+                <span className="text-slate-500 dark:text-slate-400 font-medium">Reporting Manager</span>
+                <span className="font-bold text-black dark:text-slate-200 truncate max-w-[140px]">
+                  {employee.manager_name || 'Not Assigned'}
+                </span>
+              </div>
+            )}
+            <div className="flex justify-between items-center gap-2">
+              <span className="text-slate-500 dark:text-slate-400 font-medium">Assigned Project</span>
+              <span className="font-bold text-[#e64415] dark:text-[#ff8a61] truncate max-w-[140px]">
+                {employee.project_name || 'Not Assigned'}
+              </span>
             </div>
           </div>
         </div>

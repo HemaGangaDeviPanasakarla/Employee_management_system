@@ -1,6 +1,6 @@
 """
 File: backend/app/routes/tasks.py
-Purpose: Task management API routes.
+Purpose: Task management API routes protected by RBAC.
 """
 
 from datetime import datetime
@@ -12,32 +12,37 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Employee, Task
 from app.schemas import TaskResponse, TaskCreate, TaskStatusUpdate
+from app.security import ensure_self, ensure_self_or_direct_manager, get_current_user
 
 router = APIRouter(tags=["Tasks"])
 
 
 @router.get("/employees/{employee_id}/tasks", response_model=List[TaskResponse])
-def get_employee_tasks_api(employee_id: int, db: Session = Depends(get_db)):
-    """Get all tasks for an employee."""
+def get_employee_tasks_api(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Get all tasks for an employee (self or their direct reporting manager only)."""
+    emp = ensure_self_or_direct_manager(employee_id, current_user, db)
     tasks = db.query(Task).filter(Task.employee_id == employee_id).order_by(Task.id.desc()).all()
-    emp = db.query(Employee).filter(Employee.id == employee_id).first()
     employees = {e.id: e for e in db.query(Employee).all()}
 
     return [
         TaskResponse(
             id=t.id,
             employee_id=t.employee_id,
-            employee_name=emp.name if emp else "Unknown",
-            employee_department=emp.department if emp else "",
+            employee_name=emp.name,
+            employee_department=emp.department,
             created_by_id=t.created_by_id,
             created_by_name=(
                 employees[t.created_by_id].name
                 if t.created_by_id in employees
-                else ("Manager" if t.assigned_by_role == "Manager" else emp.name if emp else "Self")
+                else ("Manager" if t.assigned_by_role == "Manager" else emp.name)
             ),
             assigned_by_role=t.assigned_by_role or "Self",
             project_id=t.project_id,
-            project_name=t.project_name or "General",
+            project_name=t.project_name or emp.project_name or "General",
             title=t.title,
             description=t.description or "",
             priority=t.priority,
@@ -50,11 +55,14 @@ def get_employee_tasks_api(employee_id: int, db: Session = Depends(get_db)):
 
 
 @router.post("/employees/{employee_id}/tasks", response_model=TaskResponse, status_code=status.HTTP_201_CREATED)
-def create_task_api(employee_id: int, task_in: TaskCreate, db: Session = Depends(get_db)):
-    """Create a self-owned task for an employee."""
-    emp = db.query(Employee).filter(Employee.id == employee_id).first()
-    if not emp:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def create_task_api(
+    employee_id: int,
+    task_in: TaskCreate,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Create a self-owned task for the logged-in employee."""
+    emp = ensure_self(employee_id, current_user, db)
 
     today_str = datetime.now().strftime("%Y-%m-%d")
     new_task = Task(
@@ -94,17 +102,23 @@ def create_task_api(employee_id: int, task_in: TaskCreate, db: Session = Depends
 
 
 @router.patch("/tasks/{task_id}/status", response_model=TaskResponse)
-def update_task_status_api(task_id: int, update: TaskStatusUpdate, db: Session = Depends(get_db)):
-    """Update task status (Pending -> In Progress -> Completed)."""
+def update_task_status_api(
+    task_id: int,
+    update: TaskStatusUpdate,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Update task status (allowed for task owner or their direct reporting manager)."""
     task = db.query(Task).filter(Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+
+    emp = ensure_self_or_direct_manager(task.employee_id, current_user, db)
 
     task.status = update.status
     db.commit()
     db.refresh(task)
 
-    emp = db.query(Employee).filter(Employee.id == task.employee_id).first()
     creator = (
         db.query(Employee).filter(Employee.id == task.created_by_id).first()
         if task.created_by_id
@@ -114,8 +128,8 @@ def update_task_status_api(task_id: int, update: TaskStatusUpdate, db: Session =
     return TaskResponse(
         id=task.id,
         employee_id=task.employee_id,
-        employee_name=emp.name if emp else "Unknown",
-        employee_department=emp.department if emp else "",
+        employee_name=emp.name,
+        employee_department=emp.department,
         created_by_id=task.created_by_id,
         created_by_name=creator.name if creator else "Manager",
         assigned_by_role=task.assigned_by_role or "Self",
@@ -131,11 +145,23 @@ def update_task_status_api(task_id: int, update: TaskStatusUpdate, db: Session =
 
 
 @router.delete("/tasks/{task_id}")
-def delete_task_api(task_id: int, db: Session = Depends(get_db)):
-    """Delete a task by ID."""
+def delete_task_api(
+    task_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Delete a task by ID (owner for self-assigned tasks, or their direct manager)."""
     task = db.query(Task).filter(Task.id == task_id).first()
     if not task:
         raise HTTPException(status_code=404, detail="Task not found")
+
+    owner = ensure_self_or_direct_manager(task.employee_id, current_user, db)
+    if current_user.id == owner.id and task.assigned_by_role == "Manager":
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="Manager-assigned tasks cannot be deleted by employees.",
+        )
+
     db.delete(task)
     db.commit()
     return {"message": "Task deleted successfully"}

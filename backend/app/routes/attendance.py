@@ -1,6 +1,6 @@
 """
 File: backend/app/routes/attendance.py
-Purpose: Attendance check-in, check-out, and history API routes.
+Purpose: Attendance check-in, check-out, and history API routes protected by RBAC.
 """
 
 from datetime import datetime
@@ -12,13 +12,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Employee, Attendance
 from app.schemas import AttendanceResponse, ClockInRequest
+from app.security import ensure_self, ensure_self_or_direct_manager, get_current_user
 
 router = APIRouter(tags=["Attendance"])
 
 
 @router.get("/employees/{employee_id}/attendance", response_model=List[AttendanceResponse])
-def get_employee_attendance_api(employee_id: int, db: Session = Depends(get_db)):
-    """Get attendance history for an employee."""
+def get_employee_attendance_api(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Get attendance history (self or direct reporting manager only)."""
+    ensure_self_or_direct_manager(employee_id, current_user, db)
     return (
         db.query(Attendance)
         .filter(Attendance.employee_id == employee_id)
@@ -28,11 +34,14 @@ def get_employee_attendance_api(employee_id: int, db: Session = Depends(get_db))
 
 
 @router.post("/employees/{employee_id}/attendance/clock-in", response_model=AttendanceResponse)
-def clock_in_api(employee_id: int, clock_data: Optional[ClockInRequest] = None, db: Session = Depends(get_db)):
-    """Record check-in time and prevent duplicate check-ins for the same day."""
-    emp = db.query(Employee).filter(Employee.id == employee_id).first()
-    if not emp:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def clock_in_api(
+    employee_id: int,
+    clock_data: Optional[ClockInRequest] = None,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Record check-in time for the logged-in user and prevent duplicate check-ins."""
+    ensure_self(employee_id, current_user, db)
 
     today_str = clock_data.date if (clock_data and clock_data.date) else datetime.now().strftime("%Y-%m-%d")
     time_str = clock_data.time if (clock_data and clock_data.time) else datetime.now().strftime("%I:%M %p")
@@ -70,11 +79,14 @@ def clock_in_api(employee_id: int, clock_data: Optional[ClockInRequest] = None, 
 
 
 @router.post("/employees/{employee_id}/attendance/clock-out", response_model=AttendanceResponse)
-def clock_out_api(employee_id: int, clock_data: Optional[ClockInRequest] = None, db: Session = Depends(get_db)):
-    """Record check-out time and prevent invalid check-outs."""
-    emp = db.query(Employee).filter(Employee.id == employee_id).first()
-    if not emp:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def clock_out_api(
+    employee_id: int,
+    clock_data: Optional[ClockInRequest] = None,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Record check-out time for the logged-in user and prevent invalid check-outs."""
+    ensure_self(employee_id, current_user, db)
 
     today_str = clock_data.date if (clock_data and clock_data.date) else datetime.now().strftime("%Y-%m-%d")
     time_str = clock_data.time if (clock_data and clock_data.time) else datetime.now().strftime("%I:%M %p")

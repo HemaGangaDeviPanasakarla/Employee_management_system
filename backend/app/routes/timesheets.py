@@ -1,6 +1,6 @@
 """
 File: backend/app/routes/timesheets.py
-Purpose: Timesheet CRUD API routes.
+Purpose: Timesheet CRUD API routes protected by RBAC.
 """
 
 from datetime import datetime
@@ -12,16 +12,19 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.models import Employee, Timesheet
 from app.schemas import TimesheetCreate, TimesheetUpdate, TimesheetResponse
+from app.security import ensure_self, ensure_self_or_direct_manager, get_current_user
 
 router = APIRouter(tags=["Timesheets"])
 
 
 @router.get("/employees/{employee_id}/timesheets", response_model=List[TimesheetResponse])
-def get_employee_timesheets_api(employee_id: int, db: Session = Depends(get_db)):
-    """Retrieve all timesheet records submitted by an employee or manager."""
-    emp = db.query(Employee).filter(Employee.id == employee_id).first()
-    if not emp:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def get_employee_timesheets_api(
+    employee_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Retrieve timesheet records (self or direct reporting manager only)."""
+    emp = ensure_self_or_direct_manager(employee_id, current_user, db)
 
     records = (
         db.query(Timesheet)
@@ -45,11 +48,14 @@ def get_employee_timesheets_api(employee_id: int, db: Session = Depends(get_db))
 
 
 @router.post("/employees/{employee_id}/timesheets", response_model=TimesheetResponse, status_code=status.HTTP_201_CREATED)
-def add_timesheet_api(employee_id: int, entry_in: TimesheetCreate, db: Session = Depends(get_db)):
-    """Submit a daily timesheet entry."""
-    emp = db.query(Employee).filter(Employee.id == employee_id).first()
-    if not emp:
-        raise HTTPException(status_code=404, detail="Employee not found")
+def add_timesheet_api(
+    employee_id: int,
+    entry_in: TimesheetCreate,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Submit a daily timesheet entry for the logged-in user."""
+    emp = ensure_self(employee_id, current_user, db)
 
     new_timesheet = Timesheet(
         employee_id=employee_id,
@@ -76,11 +82,18 @@ def add_timesheet_api(employee_id: int, entry_in: TimesheetCreate, db: Session =
 
 
 @router.put("/timesheets/{timesheet_id}", response_model=TimesheetResponse)
-def update_timesheet_api(timesheet_id: int, entry_update: TimesheetUpdate, db: Session = Depends(get_db)):
-    """Edit an existing timesheet entry."""
+def update_timesheet_api(
+    timesheet_id: int,
+    entry_update: TimesheetUpdate,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Edit an existing timesheet entry (owner only)."""
     entry = db.query(Timesheet).filter(Timesheet.id == timesheet_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="Timesheet entry not found")
+
+    emp = ensure_self(entry.employee_id, current_user, db)
 
     if entry_update.date is not None:
         entry.date = entry_update.date
@@ -94,11 +107,10 @@ def update_timesheet_api(timesheet_id: int, entry_update: TimesheetUpdate, db: S
     db.commit()
     db.refresh(entry)
 
-    emp = db.query(Employee).filter(Employee.id == entry.employee_id).first()
     return TimesheetResponse(
         id=entry.id,
         employee_id=entry.employee_id,
-        employee_name=emp.name if emp else "",
+        employee_name=emp.name,
         date=entry.date,
         project_name=entry.project_name,
         work_description=entry.work_description,
@@ -108,11 +120,17 @@ def update_timesheet_api(timesheet_id: int, entry_update: TimesheetUpdate, db: S
 
 
 @router.delete("/timesheets/{timesheet_id}")
-def delete_timesheet_api(timesheet_id: int, db: Session = Depends(get_db)):
-    """Delete a timesheet entry."""
+def delete_timesheet_api(
+    timesheet_id: int,
+    db: Session = Depends(get_db),
+    current_user: Employee = Depends(get_current_user),
+):
+    """Delete a timesheet entry (owner only)."""
     entry = db.query(Timesheet).filter(Timesheet.id == timesheet_id).first()
     if not entry:
         raise HTTPException(status_code=404, detail="Timesheet entry not found")
+
+    ensure_self(entry.employee_id, current_user, db)
     db.delete(entry)
     db.commit()
     return {"message": "Timesheet entry deleted successfully"}
