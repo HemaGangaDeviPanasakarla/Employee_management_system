@@ -3,9 +3,7 @@ import React, { createContext, useContext, useEffect, useState } from 'react';
 export type Theme = 'dark' | 'light';
 
 interface ThemeContextType {
-  theme: Theme;
   isDark: boolean;
-  toggleTheme: () => void;
   setTheme: (theme: Theme) => void;
 }
 
@@ -20,35 +18,15 @@ const getInitialTheme = (): Theme => {
 };
 
 export const ThemeProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [theme, setThemeState] = useState<Theme>(getInitialTheme);
+  const [theme, setTheme] = useState<Theme>(getInitialTheme);
 
   useEffect(() => {
-    const root = document.documentElement;
-    if (theme === 'dark') {
-      root.classList.add('dark');
-    } else {
-      root.classList.remove('dark');
-    }
+    document.documentElement.classList.toggle('dark', theme === 'dark');
     window.localStorage.setItem(THEME_STORAGE_KEY, theme);
   }, [theme]);
 
-  const setTheme = (nextTheme: Theme) => {
-    setThemeState(nextTheme);
-  };
-
-  const toggleTheme = () => {
-    setThemeState((prev) => (prev === 'dark' ? 'light' : 'dark'));
-  };
-
   return (
-    <ThemeContext.Provider
-      value={{
-        theme,
-        isDark: theme === 'dark',
-        toggleTheme,
-        setTheme,
-      }}
-    >
+    <ThemeContext.Provider value={{ isDark: theme === 'dark', setTheme }}>
       {children}
     </ThemeContext.Provider>
   );

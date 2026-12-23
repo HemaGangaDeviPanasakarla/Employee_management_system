@@ -9,12 +9,8 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
-try:
-    from app.database import init_db
-    from app.routes import api_router
-except ImportError:
-    from database import init_db
-    from routes import api_router
+from app.database import init_db
+from app.routes import api_router
 
 
 @asynccontextmanager

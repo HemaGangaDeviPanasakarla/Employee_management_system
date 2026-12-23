@@ -9,14 +9,9 @@ from typing import List, Optional
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-try:
-    from app.database import get_db
-    from app.models import Employee, Attendance
-    from app.schemas import AttendanceResponse, ClockInRequest
-except ImportError:
-    from database import get_db
-    from models import Employee, Attendance
-    from schemas import AttendanceResponse, ClockInRequest
+from app.database import get_db
+from app.models import Employee, Attendance
+from app.schemas import AttendanceResponse, ClockInRequest
 
 router = APIRouter(tags=["Attendance"])
 

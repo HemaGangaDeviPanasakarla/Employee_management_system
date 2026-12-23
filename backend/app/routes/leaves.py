@@ -1,6 +1,6 @@
 """
 File: backend/app/routes/leaves.py
-Purpose: Leave application and approval API routes.
+Purpose: Leave application API routes.
 """
 
 from typing import List
@@ -8,14 +8,9 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-try:
-    from app.database import get_db
-    from app.models import Employee, Leave
-    from app.schemas import LeaveResponse, LeaveCreate, LeaveStatusUpdate
-except ImportError:
-    from database import get_db
-    from models import Employee, Leave
-    from schemas import LeaveResponse, LeaveCreate, LeaveStatusUpdate
+from app.database import get_db
+from app.models import Employee, Leave
+from app.schemas import LeaveResponse, LeaveCreate
 
 router = APIRouter(tags=["Leaves"])
 
@@ -76,30 +71,4 @@ def apply_leave_api(employee_id: int, leave_in: LeaveCreate, db: Session = Depen
         days=new_leave.days,
         reason=new_leave.reason,
         status=new_leave.status,
-    )
-
-
-@router.patch("/leaves/{leave_id}/status", response_model=LeaveResponse)
-def update_leave_status_api(leave_id: int, status_update: LeaveStatusUpdate, db: Session = Depends(get_db)):
-    """Approve or reject a leave request."""
-    leave = db.query(Leave).filter(Leave.id == leave_id).first()
-    if not leave:
-        raise HTTPException(status_code=404, detail="Leave request not found")
-
-    leave.status = status_update.status
-    db.commit()
-    db.refresh(leave)
-
-    emp = db.query(Employee).filter(Employee.id == leave.employee_id).first()
-    return LeaveResponse(
-        id=leave.id,
-        employee_id=leave.employee_id,
-        employee_name=emp.name if emp else "Unknown",
-        department=emp.department if emp else "",
-        leave_type=leave.leave_type,
-        start_date=leave.start_date,
-        end_date=leave.end_date,
-        days=leave.days,
-        reason=leave.reason,
-        status=leave.status,
     )

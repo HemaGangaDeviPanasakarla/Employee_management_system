@@ -92,14 +92,11 @@ export interface DashboardStats {
   pending_tasks: number;
   in_progress_tasks: number;
   completed_tasks: number;
-  manager_assigned_tasks: number;
-  self_created_tasks: number;
   attendance_rate: number;
   total_present_days: number;
   total_leave_balance: number;
   leaves_used: number;
   leaves_pending: number;
-  timesheets_count?: number;
 }
 
 export interface DashboardSummary {
@@ -107,7 +104,6 @@ export interface DashboardSummary {
   stats: DashboardStats;
   recent_tasks: Task[];
   today_attendance: AttendanceRecord | null;
-  recent_timesheets?: Timesheet[];
 }
 
 export interface TeamMemberItem {

@@ -1,17 +1,8 @@
 import apiClient from '../client';
 import type { Task } from '../../types';
 
-export async function getTasksApi(
-  employeeId: number,
-  status?: string,
-  source?: string
-): Promise<Task[]> {
-  const params: Record<string, string> = {};
-  if (status && status !== 'All') params.status_filter = status;
-  if (source && source !== 'All') params.source_filter = source;
-  const response = await apiClient.get<Task[]>(`/employees/${employeeId}/tasks`, {
-    params,
-  });
+export async function getTasksApi(employeeId: number): Promise<Task[]> {
+  const response = await apiClient.get<Task[]>(`/employees/${employeeId}/tasks`);
   return response.data;
 }
 

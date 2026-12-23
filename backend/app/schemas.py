@@ -145,10 +145,6 @@ class LeaveCreate(BaseModel):
     reason: str = Field(..., json_schema_extra={"example": "Family function in hometown"})
 
 
-class LeaveStatusUpdate(BaseModel):
-    status: str = Field(..., json_schema_extra={"example": "Approved"})
-
-
 class LeaveResponse(BaseModel):
     id: int
     employee_id: int
@@ -169,14 +165,11 @@ class DashboardStats(BaseModel):
     pending_tasks: int
     in_progress_tasks: int
     completed_tasks: int
-    manager_assigned_tasks: int = 0
-    self_created_tasks: int = 0
     attendance_rate: int = 100
     total_present_days: int = 0
     total_leave_balance: int = 24
     leaves_used: int = 0
     leaves_pending: int = 0
-    timesheets_count: int = 0
 
 
 class DashboardSummaryResponse(BaseModel):
@@ -184,7 +177,6 @@ class DashboardSummaryResponse(BaseModel):
     stats: DashboardStats
     recent_tasks: List[TaskResponse]
     today_attendance: Optional[AttendanceResponse] = None
-    recent_timesheets: List[TimesheetResponse] = []
 
 
 # ---------------- My Team & Manager Dashboard Schemas ---------------- #

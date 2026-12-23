@@ -9,14 +9,9 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-try:
-    from app.database import get_db
-    from app.models import Employee, Timesheet
-    from app.schemas import TimesheetCreate, TimesheetUpdate, TimesheetResponse
-except ImportError:
-    from database import get_db
-    from models import Employee, Timesheet
-    from schemas import TimesheetCreate, TimesheetUpdate, TimesheetResponse
+from app.database import get_db
+from app.models import Employee, Timesheet
+from app.schemas import TimesheetCreate, TimesheetUpdate, TimesheetResponse
 
 router = APIRouter(tags=["Timesheets"])
 

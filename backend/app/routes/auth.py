@@ -6,16 +6,10 @@ Purpose: Authentication API routes (register & login).
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-try:
-    from app.database import get_db
-    from app.models import Employee
-    from app.schemas import RegisterRequest, LoginRequest, EmployeeResponse
-    from app.security import hash_password, verify_password
-except ImportError:
-    from database import get_db
-    from models import Employee
-    from schemas import RegisterRequest, LoginRequest, EmployeeResponse
-    from security import hash_password, verify_password
+from app.database import get_db
+from app.models import Employee
+from app.schemas import RegisterRequest, LoginRequest, EmployeeResponse
+from app.security import hash_password, verify_password
 
 router = APIRouter(tags=["Authentication"])
 

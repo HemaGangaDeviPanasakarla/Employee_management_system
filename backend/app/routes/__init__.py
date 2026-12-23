@@ -5,30 +5,17 @@ Purpose: Combines all individual route modules into a single api_router.
 
 from fastapi import APIRouter
 
-try:
-    from app.routes import (
-        health,
-        auth,
-        employees,
-        timesheets,
-        tasks,
-        attendance,
-        leaves,
-        dashboard,
-        manager,
-    )
-except ImportError:
-    from routes import (
-        health,
-        auth,
-        employees,
-        timesheets,
-        tasks,
-        attendance,
-        leaves,
-        dashboard,
-        manager,
-    )
+from app.routes import (
+    health,
+    auth,
+    employees,
+    timesheets,
+    tasks,
+    attendance,
+    leaves,
+    dashboard,
+    manager,
+)
 
 api_router = APIRouter()
 api_router.include_router(health.router)

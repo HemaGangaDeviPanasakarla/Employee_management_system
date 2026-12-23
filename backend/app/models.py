@@ -15,10 +15,7 @@ Models:
 from sqlalchemy import Column, Integer, String, Text, ForeignKey
 from sqlalchemy.orm import relationship
 
-try:
-    from app.database import Base
-except ImportError:
-    from database import Base
+from app.database import Base
 
 
 class Employee(Base):

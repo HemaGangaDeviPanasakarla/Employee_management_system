@@ -9,28 +9,16 @@ from typing import List
 from fastapi import APIRouter, Depends, HTTPException, status
 from sqlalchemy.orm import Session
 
-try:
-    from app.database import get_db
-    from app.models import Employee, Project, Task, Leave
-    from app.schemas import (
-        ProjectResponse,
-        TeamMemberItem,
-        IndividualMemberDetailResponse,
-        TaskCreate,
-        TaskResponse,
-        LeaveResponse,
-    )
-except ImportError:
-    from database import get_db
-    from models import Employee, Project, Task, Leave
-    from schemas import (
-        ProjectResponse,
-        TeamMemberItem,
-        IndividualMemberDetailResponse,
-        TaskCreate,
-        TaskResponse,
-        LeaveResponse,
-    )
+from app.database import get_db
+from app.models import Employee, Project, Task, Leave
+from app.schemas import (
+    ProjectResponse,
+    TeamMemberItem,
+    IndividualMemberDetailResponse,
+    TaskCreate,
+    TaskResponse,
+    LeaveResponse,
+)
 
 router = APIRouter(tags=["Manager - My Team"])
 

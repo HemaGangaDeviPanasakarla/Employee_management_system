@@ -13,7 +13,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from app.database import SessionLocal, Base, engine
 from app.models import Employee, Project, Task, Timesheet, Attendance, Leave
-from app.main import hash_password
+from app.security import hash_password
 
 def seed():
     Base.metadata.create_all(bind=engine)
