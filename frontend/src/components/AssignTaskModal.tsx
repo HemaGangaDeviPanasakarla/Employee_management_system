@@ -42,18 +42,22 @@ export const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
 
-  // Sync preselected employee if changed
+  // Sync preselected employee and default project name when modal data changes
   React.useEffect(() => {
     if (preselectedEmployeeId) {
       setEmployeeId(preselectedEmployeeId);
       const member = teamMembers.find((m) => m.id === preselectedEmployeeId);
-      if (member && member.project_name) {
-        setProjectName(member.project_name);
+      setProjectName(member?.project_name || projects[0]?.name || '');
+    } else if (teamMembers.length > 0) {
+      const target = teamMembers.find((m) => m.id === employeeId) || teamMembers[0];
+      setEmployeeId(target.id);
+      if (!projectName) {
+        setProjectName(target.project_name || projects[0]?.name || '');
       }
-    } else if (teamMembers.length > 0 && !employeeId) {
-      setEmployeeId(teamMembers[0].id);
+    } else if (!projectName && projects[0]?.name) {
+      setProjectName(projects[0].name);
     }
-  }, [preselectedEmployeeId, teamMembers]);
+  }, [preselectedEmployeeId, teamMembers, projects, isOpen]);
 
   if (!isOpen) return null;
 
@@ -135,7 +139,8 @@ export const AssignTaskModal: React.FC<AssignTaskModalProps> = ({
             >
               {teamMembers.map((m) => (
                 <option key={m.id} value={m.id}>
-                  {m.name} ({m.email}) — {m.project_name}
+                  {m.name}
+                  {m.designation ? ` [${m.designation}]` : ''} ({m.email}) — {m.project_name}
                 </option>
               ))}
             </select>

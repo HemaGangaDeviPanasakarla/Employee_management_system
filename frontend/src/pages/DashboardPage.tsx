@@ -37,7 +37,7 @@ import { CreateTaskModal } from '../components/CreateTaskModal';
 import { AddTimesheetModal } from '../components/AddTimesheetModal';
 
 export const DashboardPage: React.FC = () => {
-  const { currentUser } = useAuth();
+  const { currentUser, updateCurrentUser } = useAuth();
   const [activeTab, setActiveTab] = useState<TabType>('overview');
 
   // Application Data States
@@ -280,7 +280,14 @@ export const DashboardPage: React.FC = () => {
             )}
 
             {activeTab === 'myteam' && isManager && currentUser && (
-              <MyTeamTab managerId={currentUser.id} />
+              <MyTeamTab
+                managerId={currentUser.id}
+                currentProjectName={currentUser.project_name}
+                onProjectUpdated={(projectName) => {
+                  updateCurrentUser({ ...currentUser, project_name: projectName });
+                  loadAllData(currentUser.id);
+                }}
+              />
             )}
           </div>
         </main>

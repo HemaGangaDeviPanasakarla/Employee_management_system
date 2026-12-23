@@ -47,11 +47,11 @@ class Project(Base):
     id = Column(Integer, primary_key=True, index=True)
     name = Column(String, nullable=False)
     description = Column(Text, nullable=True)
-    department = Column(String, default="All")   # All, Frontend, Backend, Testing, etc.
-    status = Column(String, default="In Progress")  # Planning, In Progress, Completed, On Hold
+    department = Column(String, nullable=True, default=None)
+    status = Column(String, nullable=True, default=None)  # Planning, In Progress, Completed, On Hold
     progress = Column(Integer, default=0)        # 0 to 100 percentage
-    start_date = Column(String, nullable=False)
-    due_date = Column(String, nullable=False)
+    start_date = Column(String, nullable=True)
+    due_date = Column(String, nullable=True)
     manager_id = Column(Integer, ForeignKey("employees.id"), nullable=True)
 
     # Relationships

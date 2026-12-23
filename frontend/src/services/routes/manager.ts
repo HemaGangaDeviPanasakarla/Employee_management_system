@@ -11,6 +11,22 @@ export async function getManagerProjectsApi(managerId: number): Promise<Project[
   return response.data;
 }
 
+export async function upsertManagerProjectApi(
+  managerId: number,
+  data: {
+    name: string;
+    description?: string | null;
+    department?: string | null;
+    status?: string | null;
+    progress?: number | null;
+    start_date?: string | null;
+    due_date?: string | null;
+  }
+): Promise<Project> {
+  const response = await apiClient.put<Project>(`/manager/${managerId}/project`, data);
+  return response.data;
+}
+
 export async function getManagerTeamApi(managerId: number): Promise<TeamMemberItem[]> {
   const response = await apiClient.get<TeamMemberItem[]>(`/manager/${managerId}/team`);
   return response.data;

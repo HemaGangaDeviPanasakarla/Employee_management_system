@@ -4,9 +4,22 @@ export interface Employee {
   email: string;
   department: string;
   role: 'Manager' | 'Employee' | string;
-  designation?: string;
+  designation?: string | null;
   manager_id?: number | null;
-  project_name?: string;
+  manager_name?: string | null;
+  project_name?: string | null;
+}
+
+export interface ManagerOption {
+  id: number;
+  name: string;
+  department: string;
+  project_name?: string | null;
+}
+
+export interface LoginResponse extends Employee {
+  access_token: string;
+  token_type: string;
 }
 
 export interface RegisterData {
@@ -17,6 +30,14 @@ export interface RegisterData {
   role: 'Employee' | 'Manager';
   department?: string;
   designation?: string;
+  manager_id?: number | null;
+  project_name?: string | null;
+  project_description?: string | null;
+  project_department?: string | null;
+  project_status?: string | null;
+  project_progress?: number | null;
+  project_start_date?: string | null;
+  project_due_date?: string | null;
 }
 
 export interface Timesheet {
@@ -33,12 +54,12 @@ export interface Timesheet {
 export interface Project {
   id: number;
   name: string;
-  description: string;
-  department: string;
-  status: 'Planning' | 'In Progress' | 'Completed' | 'On Hold' | string;
+  description?: string | null;
+  department?: string | null;
+  status?: 'Planning' | 'In Progress' | 'Completed' | 'On Hold' | string | null;
   progress: number;
-  start_date: string;
-  due_date: string;
+  start_date?: string | null;
+  due_date?: string | null;
   manager_id?: number;
   team_members_count?: number;
   team_members?: Employee[];
@@ -111,6 +132,8 @@ export interface TeamMemberItem {
   name: string;
   email: string;
   role: string;
+  designation?: string | null;
+  department?: string;
   project_name: string;
   task_summary: string;
   total_tasks: number;
@@ -130,4 +153,5 @@ export interface IndividualMemberDetail {
   };
   tasks: Task[];
   leaves: LeaveRecord[];
+  timesheets: Timesheet[];
 }

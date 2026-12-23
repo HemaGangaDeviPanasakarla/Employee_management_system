@@ -89,6 +89,10 @@ def init_db() -> None:
         conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_name VARCHAR DEFAULT 'General';"))
         conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS project_id INTEGER;"))
         conn.execute(text("ALTER TABLE tasks ADD COLUMN IF NOT EXISTS assigned_date VARCHAR;"))
+        conn.execute(text("ALTER TABLE projects ALTER COLUMN start_date DROP NOT NULL;"))
+        conn.execute(text("ALTER TABLE projects ALTER COLUMN due_date DROP NOT NULL;"))
+        conn.execute(text("ALTER TABLE projects ALTER COLUMN department DROP NOT NULL;"))
+        conn.execute(text("ALTER TABLE projects ALTER COLUMN status DROP NOT NULL;"))
         conn.commit()
 
     print("PostgreSQL 18 database schema verified successfully.")

@@ -9,14 +9,21 @@ import {
   getIndividualMemberDetailApi,
   getManagerProjectsApi,
   getManagerTeamApi,
+  upsertManagerProjectApi,
 } from '../services/apis';
 import { AssignTaskModal } from '../components/AssignTaskModal';
 
 interface MyTeamTabProps {
   managerId: number;
+  currentProjectName?: string | null;
+  onProjectUpdated?: (projectName: string) => void;
 }
 
-export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
+export const MyTeamTab: React.FC<MyTeamTabProps> = ({
+  managerId,
+  currentProjectName,
+  onProjectUpdated,
+}) => {
   // Sub-tabs: 'projects' vs 'team'
   const [subTab, setSubTab] = useState<'projects' | 'team'>('team');
 
@@ -34,9 +41,25 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
   const [showAssignModal, setShowAssignModal] = useState(false);
   const [preselectedEmpId, setPreselectedEmpId] = useState<number | undefined>(undefined);
 
-  // Overall loading
+  // Overall loading & feedback
   const [loading, setLoading] = useState(false);
   const [successMsg, setSuccessMsg] = useState('');
+  const [errorMsg, setErrorMsg] = useState('');
+
+  // Project setup / edit state (strictly user-provided, no auto-generated defaults)
+  const [showProjectForm, setShowProjectForm] = useState(false);
+  const [projectNameInput, setProjectNameInput] = useState(currentProjectName || '');
+  const [projectDescInput, setProjectDescInput] = useState('');
+  const [projectDeptInput, setProjectDeptInput] = useState('');
+  const [projectStatusInput, setProjectStatusInput] = useState('');
+  const [projectProgressInput, setProjectProgressInput] = useState('0');
+  const [projectStartDateInput, setProjectStartDateInput] = useState('');
+  const [projectDueDateInput, setProjectDueDateInput] = useState('');
+  const [savingProject, setSavingProject] = useState(false);
+
+  useEffect(() => {
+    setProjectNameInput(currentProjectName || '');
+  }, [currentProjectName]);
 
   useEffect(() => {
     loadMyTeamData();
@@ -44,6 +67,7 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
 
   const loadMyTeamData = async () => {
     setLoading(true);
+    setErrorMsg('');
     try {
       const [projList, teamList] = await Promise.all([
         getManagerProjectsApi(managerId),
@@ -54,21 +78,70 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
       if (projList.length > 0 && !selectedProjectId) {
         setSelectedProjectId(projList[0].id);
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error fetching manager team data:', err);
+      setErrorMsg(err?.response?.data?.detail || 'Failed to load team data.');
     } finally {
       setLoading(false);
     }
   };
 
+  const handleSaveProject = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const cleanName = projectNameInput.trim();
+    if (!cleanName) {
+      setErrorMsg('Please enter a valid project name.');
+      return;
+    }
+    if (projectStartDateInput && projectDueDateInput && projectDueDateInput < projectStartDateInput) {
+      setErrorMsg('End date cannot be earlier than start date.');
+      return;
+    }
+    const parsedProgress = projectProgressInput === '' ? 0 : Math.min(100, Math.max(0, Number(projectProgressInput) || 0));
+    setSavingProject(true);
+    setErrorMsg('');
+    try {
+      const saved = await upsertManagerProjectApi(managerId, {
+        name: cleanName,
+        description: projectDescInput.trim() || null,
+        department: projectDeptInput.trim() || null,
+        status: projectStatusInput.trim() || null,
+        progress: parsedProgress,
+        start_date: projectStartDateInput || null,
+        due_date: projectDueDateInput || null,
+      });
+      setSelectedProjectId(saved.id);
+      setShowProjectForm(false);
+      setSuccessMsg(`Project "${saved.name}" saved and synced with your team!`);
+      setTimeout(() => setSuccessMsg(''), 4000);
+      onProjectUpdated?.(saved.name);
+      await loadMyTeamData();
+    } catch (err: any) {
+      setErrorMsg(err?.response?.data?.detail || 'Failed to save project.');
+    } finally {
+      setSavingProject(false);
+    }
+  };
+
+  const formatTimeline = (start?: string | null, due?: string | null) => {
+    if (start && due) return `${start} → ${due}`;
+    if (start) return `From ${start}`;
+    if (due) return `Due ${due}`;
+    return 'Not set';
+  };
+
   const handleSelectMember = async (empId: number) => {
     setSelectedMemberId(empId);
     setLoadingMemberDetail(true);
+    setErrorMsg('');
     try {
       const detail = await getIndividualMemberDetailApi(managerId, empId);
       setMemberDetail(detail);
-    } catch (err) {
+    } catch (err: any) {
       console.error('Error loading member detail:', err);
+      setErrorMsg(err?.response?.data?.detail || 'Access denied or failed to load member details.');
+      setSelectedMemberId(null);
+      setMemberDetail(null);
     } finally {
       setLoadingMemberDetail(false);
     }
@@ -130,17 +203,181 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
           </p>
         </div>
 
-        <button
-          onClick={() => {
-            setPreselectedEmpId(selectedMemberId || undefined);
-            setShowAssignModal(true);
-          }}
-          className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#ff5722] hover:bg-[#f44914] text-white font-bold text-sm rounded-xl shadow-lg shadow-[#ff5722]/25 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 cursor-pointer shrink-0"
-        >
-          <span>+</span>
-          <span>Assign Task</span>
-        </button>
+        <div className="flex items-center gap-2.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => {
+              const primaryProj = projects[0];
+              setProjectNameInput(primaryProj?.name || currentProjectName || '');
+              setProjectDescInput(primaryProj?.description || '');
+              setProjectDeptInput(primaryProj?.department || '');
+              setProjectStatusInput(primaryProj?.status || '');
+              setProjectProgressInput(String(primaryProj?.progress ?? 0));
+              setProjectStartDateInput(primaryProj?.start_date || '');
+              setProjectDueDateInput(primaryProj?.due_date || '');
+              setShowProjectForm((prev) => !prev);
+            }}
+            className="inline-flex items-center justify-center gap-2 px-4 py-2.5 bg-slate-100 hover:bg-slate-200 text-black border border-slate-200 dark:bg-[#202433] dark:hover:bg-[#282d3d] dark:text-white dark:border-[#2c3245] font-bold text-sm rounded-xl transition-all cursor-pointer"
+          >
+            <span>💼</span>
+            <span>{projects.length > 0 ? 'Update Project' : 'Set Project'}</span>
+          </button>
+
+          <button
+            onClick={() => {
+              setPreselectedEmpId(selectedMemberId || undefined);
+              setShowAssignModal(true);
+            }}
+            disabled={teamMembers.length === 0}
+            title={teamMembers.length === 0 ? 'No direct reports available yet' : 'Assign a task to a team member'}
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 bg-[#ff5722] hover:bg-[#f44914] text-white font-bold text-sm rounded-xl shadow-lg shadow-[#ff5722]/25 transition-all duration-200 hover:-translate-y-0.5 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed disabled:hover:translate-y-0 cursor-pointer shrink-0"
+          >
+            <span>+</span>
+            <span>Assign Task</span>
+          </button>
+        </div>
       </div>
+
+      {showProjectForm && (
+        <form
+          onSubmit={handleSaveProject}
+          className="bg-white border border-slate-200 dark:bg-[#202433] dark:border-[#2c3245] rounded-2xl p-5 shadow-sm space-y-4"
+        >
+          <div className="flex items-center justify-between">
+            <h3 className="text-sm font-bold text-black dark:text-white">
+              {projects.length > 0 ? 'Update Team Project' : 'Assign Your Team Project'}
+            </h3>
+            <button
+              type="button"
+              onClick={() => setShowProjectForm(false)}
+              className="text-slate-500 hover:text-black dark:text-slate-400 dark:hover:text-white font-bold cursor-pointer"
+            >
+              ×
+            </button>
+          </div>
+          <p className="text-xs text-slate-500 dark:text-slate-400">
+            Enter your project details manually. Nothing is auto-filled. Saving syncs the project name to employees reporting to you.
+          </p>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Project Name *
+              </label>
+              <input
+                type="text"
+                required
+                placeholder="Enter project name (e.g. Ent 2.0)"
+                value={projectNameInput}
+                onChange={(e) => setProjectNameInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Description
+              </label>
+              <input
+                type="text"
+                placeholder="Enter project description"
+                value={projectDescInput}
+                onChange={(e) => setProjectDescInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Department
+              </label>
+              <input
+                type="text"
+                placeholder="e.g. Engineering, QA, Product"
+                value={projectDeptInput}
+                onChange={(e) => setProjectDeptInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Status
+              </label>
+              <select
+                value={projectStatusInput}
+                onChange={(e) => setProjectStatusInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              >
+                <option value="">Select status</option>
+                <option value="Planning">Planning</option>
+                <option value="In Progress">In Progress</option>
+                <option value="On Hold">On Hold</option>
+                <option value="Completed">Completed</option>
+              </select>
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Start Date
+              </label>
+              <input
+                type="date"
+                value={projectStartDateInput}
+                onChange={(e) => setProjectStartDateInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                End Date
+              </label>
+              <input
+                type="date"
+                value={projectDueDateInput}
+                onChange={(e) => setProjectDueDateInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              />
+            </div>
+            <div>
+              <label className="block text-[10px] font-bold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-1">
+                Progress (%)
+              </label>
+              <input
+                type="number"
+                min={0}
+                max={100}
+                value={projectProgressInput}
+                onChange={(e) => setProjectProgressInput(e.target.value)}
+                className="w-full px-3.5 py-2 text-sm bg-white text-black border border-slate-300 dark:bg-[#161922] dark:text-white dark:border-[#2c3245] rounded-xl focus:outline-none focus:border-[#ff5722]"
+              />
+            </div>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              type="button"
+              onClick={() => setShowProjectForm(false)}
+              className="px-4 py-2 text-xs font-bold text-slate-600 hover:text-black dark:text-slate-400 dark:hover:text-white rounded-xl cursor-pointer"
+            >
+              Cancel
+            </button>
+            <button
+              type="submit"
+              disabled={savingProject}
+              className="px-4 py-2 bg-[#ff5722] hover:bg-[#f44914] text-white text-xs font-bold rounded-xl shadow-md disabled:opacity-70 cursor-pointer"
+            >
+              {savingProject ? 'Saving...' : 'Save Project'}
+            </button>
+          </div>
+        </form>
+      )}
+
+      {errorMsg && (
+        <div className="p-4 rounded-xl border border-rose-200 bg-rose-50 text-rose-700 dark:border-rose-800/60 dark:bg-rose-950/40 dark:text-rose-300 text-xs font-semibold flex items-center justify-between">
+          <span>⚠️ {errorMsg}</span>
+          <button
+            onClick={() => setErrorMsg('')}
+            className="text-rose-600 hover:text-rose-900 dark:text-rose-400 dark:hover:text-white font-bold ml-2 cursor-pointer"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
       {successMsg && (
         <div className="p-4 rounded-xl border border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-800/60 dark:bg-emerald-950/40 dark:text-emerald-300 text-xs font-semibold flex items-center justify-between">
@@ -194,13 +431,18 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
                 {memberDetail.employee.name.charAt(0)}
               </div>
               <div>
-                <div className="flex items-center gap-2.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <h3 className="text-xl font-black text-black dark:text-white">
                     {memberDetail.employee.name}
                   </h3>
                   <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-orange-50 text-[#e64415] border border-orange-200 dark:bg-[#ff5722]/20 dark:text-[#ff7844] dark:border-[#ff5722]/40">
                     {memberDetail.employee.role}
                   </span>
+                  {memberDetail.employee.designation && (
+                    <span className="px-2.5 py-0.5 rounded-full text-xs font-bold bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/40">
+                      {memberDetail.employee.designation}
+                    </span>
+                  )}
                 </div>
                 <div className="text-xs text-slate-600 dark:text-slate-400 mt-1 flex flex-wrap items-center gap-3">
                   <span>✉️ {memberDetail.employee.email}</span>
@@ -331,7 +573,72 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
             </div>
           </div>
 
-          {/* 4. Leave Details Table */}
+          {/* 4. Timesheet Details Table */}
+          <div className="bg-white border border-slate-200 shadow-sm dark:bg-[#202433] dark:border-[#2c3245] rounded-2xl dark:shadow-md overflow-hidden">
+            <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 dark:border-[#2c3245] flex flex-wrap items-center justify-between gap-2 dark:bg-[#1a1d27]">
+              <div className="flex items-center gap-2">
+                <span className="text-base">📅</span>
+                <h4 className="text-base font-bold text-black dark:text-white">Employee Timesheet Entries</h4>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold text-[#e64415] bg-orange-50 border border-orange-200 dark:text-[#ff8a61] dark:bg-[#ff5722]/15 dark:border-[#ff5722]/30">
+                  {(memberDetail.timesheets || [])
+                    .reduce((sum, ts) => {
+                      const val = parseFloat(String(ts.hours_worked || '').replace(/[^0-9.]/g, ''));
+                      return sum + (isNaN(val) ? 0 : val);
+                    }, 0)
+                    .toFixed(1)}{' '}
+                  hrs total
+                </span>
+                <span className="px-2.5 py-0.5 rounded-full text-xs font-bold text-slate-700 bg-white border border-slate-200 dark:text-slate-300 dark:bg-[#282d3d] dark:border-transparent">
+                  {(memberDetail.timesheets || []).length} entries
+                </span>
+              </div>
+            </div>
+
+            <div className="p-6">
+              {(!memberDetail.timesheets || memberDetail.timesheets.length === 0) ? (
+                <div className="py-10 text-center text-slate-500 dark:text-slate-400 text-xs">
+                  No timesheet entries submitted by this employee yet.
+                </div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-left border-collapse">
+                    <thead>
+                      <tr className="border-b border-slate-200 text-slate-600 bg-slate-50 dark:border-[#2c3245] text-[11px] font-bold dark:text-slate-400 uppercase tracking-wider dark:bg-[#1a1d27]/70">
+                        <th className="py-3 px-4">Date</th>
+                        <th className="py-3 px-4">Project</th>
+                        <th className="py-3 px-4">Work Description</th>
+                        <th className="py-3 px-4">Hours Worked</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-200 dark:divide-[#282e40] text-sm">
+                      {memberDetail.timesheets.map((ts) => (
+                        <tr key={ts.id} className="hover:bg-slate-50 dark:hover:bg-[#252a3a] transition-colors">
+                          <td className="py-3.5 px-4 text-xs font-bold text-black dark:text-white whitespace-nowrap">
+                            📅 {ts.date}
+                          </td>
+                          <td className="py-3.5 px-4 text-xs font-bold text-[#e64415] dark:text-[#ff7844] whitespace-nowrap">
+                            {ts.project_name}
+                          </td>
+                          <td className="py-3.5 px-4 text-xs text-slate-700 dark:text-slate-300 max-w-md">
+                            {ts.work_description}
+                          </td>
+                          <td className="py-3.5 px-4 whitespace-nowrap">
+                            <span className="px-2.5 py-0.5 rounded-lg bg-slate-100 text-black border border-slate-200 dark:bg-[#282d3d] dark:text-white font-bold text-xs dark:border-[#373e54]">
+                              {ts.hours_worked} hrs
+                            </span>
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
+          </div>
+
+          {/* 5. Leave Details Table */}
           <div className="bg-white border border-slate-200 shadow-sm dark:bg-[#202433] dark:border-[#2c3245] rounded-2xl dark:shadow-md overflow-hidden">
             <div className="px-6 py-4 border-b border-slate-200 bg-slate-50 dark:border-[#2c3245] flex items-center justify-between dark:bg-[#1a1d27]">
               <div className="flex items-center gap-2">
@@ -500,9 +807,16 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
                               {member.email}
                             </td>
                             <td className="py-3.5 px-4 text-xs whitespace-nowrap">
-                              <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 dark:bg-[#282d3d] dark:text-slate-300 font-bold">
-                                {member.role}
-                              </span>
+                              <div className="flex flex-wrap items-center gap-1.5">
+                                <span className="px-2 py-0.5 rounded bg-slate-100 text-slate-800 dark:bg-[#282d3d] dark:text-slate-300 font-bold">
+                                  {member.role}
+                                </span>
+                                {member.designation && (
+                                  <span className="px-2 py-0.5 rounded bg-indigo-50 text-indigo-700 border border-indigo-200 dark:bg-indigo-500/20 dark:text-indigo-300 dark:border-indigo-500/30 font-bold">
+                                    {member.designation}
+                                  </span>
+                                )}
+                              </div>
                             </td>
                             <td className="py-3.5 px-4 text-xs font-bold text-[#e64415] dark:text-[#ff7844] whitespace-nowrap">
                               {member.project_name}
@@ -559,25 +873,41 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
                     >
                       <div>
                         <div className="flex items-center justify-between gap-2 mb-2">
-                          <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-700 dark:bg-[#282d3d] dark:text-slate-300">
-                            {proj.department}
-                          </span>
-                          <span
-                            className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getStatusBadge(
-                              proj.status
-                            )}`}
-                          >
-                            {proj.status}
-                          </span>
+                          {proj.department ? (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-700 dark:bg-[#282d3d] dark:text-slate-300">
+                              {proj.department}
+                            </span>
+                          ) : (
+                            <span className="px-2 py-0.5 rounded text-[10px] font-bold uppercase bg-slate-100 text-slate-400 dark:bg-[#282d3d] dark:text-slate-500">
+                              Dept: Not set
+                            </span>
+                          )}
+                          {proj.status ? (
+                            <span
+                              className={`px-2.5 py-0.5 rounded-full text-[11px] font-bold ${getStatusBadge(
+                                proj.status
+                              )}`}
+                            >
+                              {proj.status}
+                            </span>
+                          ) : (
+                            <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-slate-100 text-slate-400 border border-slate-200 dark:bg-[#282d3d] dark:text-slate-500 dark:border-[#373e54]">
+                              Status: Not set
+                            </span>
+                          )}
                         </div>
 
                         <h4 className="text-base font-bold text-black dark:text-white mb-1.5">
                           {proj.name}
                         </h4>
 
-                        {proj.description && (
+                        {proj.description ? (
                           <p className="text-xs text-slate-600 dark:text-slate-400 mb-4 line-clamp-2 leading-relaxed">
                             {proj.description}
+                          </p>
+                        ) : (
+                          <p className="text-xs italic text-slate-400 dark:text-slate-500 mb-4">
+                            No description added yet.
                           </p>
                         )}
                       </div>
@@ -592,13 +922,19 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
                         <div className="flex justify-between items-center text-slate-600 dark:text-slate-400">
                           <span>Timeline:</span>
                           <span className="font-medium text-slate-800 dark:text-slate-300">
-                            {proj.start_date} → {proj.due_date}
+                            {formatTimeline(proj.start_date, proj.due_date)}
                           </span>
                         </div>
-                        <div className="w-full bg-slate-200 dark:bg-[#181b24] h-1.5 rounded-full overflow-hidden mt-2">
+                        <div className="flex justify-between items-center text-slate-600 dark:text-slate-400">
+                          <span>Progress:</span>
+                          <span className="font-medium text-slate-800 dark:text-slate-300">
+                            {proj.progress ?? 0}%
+                          </span>
+                        </div>
+                        <div className="w-full bg-slate-200 dark:bg-[#181b24] h-1.5 rounded-full overflow-hidden mt-1">
                           <div
                             className="bg-[#ff5722] h-full rounded-full"
-                            style={{ width: `${proj.progress}%` }}
+                            style={{ width: `${proj.progress ?? 0}%` }}
                           ></div>
                         </div>
                       </div>
@@ -617,22 +953,24 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
                         <h3 className="text-lg font-black text-black dark:text-white">
                           {selectedProject.name}
                         </h3>
-                        <span
-                          className={`px-2 py-0.5 rounded-full text-xs font-bold ${getStatusBadge(
-                            selectedProject.status
-                          )}`}
-                        >
-                          {selectedProject.status}
-                        </span>
+                        {selectedProject.status && (
+                          <span
+                            className={`px-2 py-0.5 rounded-full text-xs font-bold ${getStatusBadge(
+                              selectedProject.status
+                            )}`}
+                          >
+                            {selectedProject.status}
+                          </span>
+                        )}
                       </div>
                       <p className="text-xs text-slate-600 dark:text-slate-400">
-                        {selectedProject.description}
+                        {selectedProject.description || 'No description added yet. Click Update Project to fill details.'}
                       </p>
                     </div>
 
                     <div className="flex items-center gap-3">
                       <span className="text-xs text-slate-800 bg-slate-100 border border-slate-200 dark:text-slate-300 font-bold dark:bg-[#181b24] px-3 py-1.5 rounded-xl dark:border-[#2c3245]">
-                        📅 {selectedProject.start_date} — {selectedProject.due_date}
+                        📅 {formatTimeline(selectedProject.start_date, selectedProject.due_date)}
                       </span>
                     </div>
                   </div>
@@ -662,7 +1000,7 @@ export const MyTeamTab: React.FC<MyTeamTabProps> = ({ managerId }) => {
                                   {m.name}
                                 </div>
                                 <div className="text-[10px] text-slate-500 dark:text-slate-400 truncate">
-                                  {m.email}
+                                  {m.designation ? `${m.designation} • ${m.email}` : m.email}
                                 </div>
                               </div>
                             </div>
