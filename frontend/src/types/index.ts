@@ -17,6 +17,7 @@ export interface RegisterData {
   role: 'Employee' | 'Manager';
   department?: string;
   designation?: string;
+  project_name?: string;
 }
 
 export interface Timesheet {

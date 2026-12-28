@@ -3,6 +3,7 @@ import { AuthProvider, useAuth } from './context/AuthContext';
 import { ThemeProvider } from './context/ThemeContext';
 import { LoginPage } from './pages/LoginPage';
 import { DashboardPage } from './pages/DashboardPage';
+import { WebMCPTools } from './webmcp/WebMCPTools';
 
 const AppContent: React.FC = () => {
   const { currentUser, loading } = useAuth();
@@ -24,6 +25,7 @@ function App() {
     <ThemeProvider>
       <AuthProvider>
         <AppContent />
+        <WebMCPTools />
       </AuthProvider>
     </ThemeProvider>
   );
