@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback } from 'react';
 import type { Employee, RegisterData } from '../types';
 import { getEmployeeByIdApi, loginApi, registerApi } from '../services/apis';
 
@@ -6,6 +6,7 @@ interface AuthContextType {
   currentUser: Employee | null;
   loading: boolean;
   login: (email: string, password?: string) => Promise<{ success: boolean; error?: string }>;
+  setAuthenticatedUser: (employee: Employee) => void;
   register: (data: RegisterData) => Promise<{ success: boolean; error?: string }>;
   logout: () => void;
 }
@@ -47,11 +48,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setLoading(false);
   }, []);
 
+  const setAuthenticatedUser = useCallback((employee: Employee) => {
+    setCurrentUser(employee);
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(employee));
+  }, []);
+
   const login = async (email: string, password?: string): Promise<{ success: boolean; error?: string }> => {
     try {
       const employee = await loginApi(email, password);
-      setCurrentUser(employee);
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(employee));
+      setAuthenticatedUser(employee);
       return { success: true };
     } catch (err: any) {
       const msg = err?.response?.data?.detail || 'Invalid email or password. Please try again.';
@@ -75,7 +80,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   return (
-    <AuthContext.Provider value={{ currentUser, loading, login, register, logout }}>
+    <AuthContext.Provider value={{ currentUser, loading, login, setAuthenticatedUser, register, logout }}>
       {children}
     </AuthContext.Provider>
   );

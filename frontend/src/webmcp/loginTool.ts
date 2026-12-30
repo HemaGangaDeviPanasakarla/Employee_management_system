@@ -1,5 +1,7 @@
+import { useRef } from 'react';
 import axios from 'axios';
 import { useWebMCP, type WebMCPState, type WebMCPToolResponse } from 'use-webmcp-tool';
+import { useAuth } from '../context/AuthContext';
 import { loginApi } from '../services/apis';
 import type { Employee } from '../types';
 
@@ -106,6 +108,10 @@ function consumeSidePanelConfirmation(toolName: string): boolean {
 }
 
 export function useLoginTool(): WebMCPState {
+  const { setAuthenticatedUser } = useAuth();
+  const setAuthenticatedUserRef = useRef(setAuthenticatedUser);
+  setAuthenticatedUserRef.current = setAuthenticatedUser;
+
   return useWebMCP<LoginToolInput, WebMCPToolResponse>({
     name: 'login',
     description:
@@ -151,12 +157,13 @@ export function useLoginTool(): WebMCPState {
       }
 
       try {
-        // Call loginApi directly so we do not automatically store credentials or session state.
         const employee = await loginApi(email, args.password);
+        // Save the logged-in user and update AuthContext so App switches to DashboardPage.
+        setAuthenticatedUserRef.current(employee);
 
         return jsonToolResponse({
           success: true,
-          message: 'Login credentials verified successfully.',
+          message: 'Login successful. Redirected to Dashboard.',
           account: toSafeEmployeeSummary(employee),
         });
       } catch (err) {

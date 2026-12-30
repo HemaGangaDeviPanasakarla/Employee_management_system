@@ -1,16 +1,20 @@
 import React from 'react';
 import { useCreateAccountTool } from './createAccountTool';
 import { useLoginTool } from './loginTool';
+import { useAddTimesheetTool } from './addTimesheetTool';
 
 export const WebMCPTools: React.FC = () => {
   const createAccountState = useCreateAccountTool();
   const loginState = useLoginTool();
+  const addTimesheetState = useAddTimesheetTool();
 
-  const supported = createAccountState.supported || loginState.supported;
-  const error = createAccountState.error || loginState.error;
+  const supported =
+    createAccountState.supported || loginState.supported || addTimesheetState.supported;
+  const error = createAccountState.error || loginState.error || addTimesheetState.error;
   const registeredNames = [
     createAccountState.registered ? 'create_account' : null,
     loginState.registered ? 'login' : null,
+    addTimesheetState.registered ? 'add_timesheet' : null,
   ].filter((name): name is string => Boolean(name));
 
   if (!supported) {
@@ -50,7 +54,7 @@ export const WebMCPTools: React.FC = () => {
     >
       <span
         className={`h-1.5 w-1.5 rounded-full ${
-          registeredNames.length === 2 ? 'bg-emerald-400' : 'bg-amber-400'
+          registeredNames.length === 3 ? 'bg-emerald-400' : 'bg-amber-400'
         }`}
       />
       <span>

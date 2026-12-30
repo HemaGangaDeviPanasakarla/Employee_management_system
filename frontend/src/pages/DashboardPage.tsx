@@ -72,6 +72,16 @@ export const DashboardPage: React.FC = () => {
     loadAllData(currentUser.id);
   }, [currentUser]);
 
+  // Refresh data when the add_timesheet WebMCP tool adds an entry
+  useEffect(() => {
+    if (!currentUser) return;
+    const onTimesheetUpdated = () => {
+      loadAllData(currentUser.id);
+    };
+    window.addEventListener('timesheet:updated', onTimesheetUpdated);
+    return () => window.removeEventListener('timesheet:updated', onTimesheetUpdated);
+  }, [currentUser]);
+
   const loadAllData = async (employeeId: number) => {
     setLoadingData(true);
     try {

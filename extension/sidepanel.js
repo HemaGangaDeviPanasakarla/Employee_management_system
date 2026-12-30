@@ -402,6 +402,8 @@ function openToolForm(toolName) {
         input.autocomplete = 'off';
       } else if (def?.format === 'email') {
         input.type = 'email';
+      } else if (def?.format === 'date') {
+        input.type = 'date';
       } else if (def?.type === 'number' || def?.type === 'integer') {
         input.type = 'number';
       } else {
@@ -644,6 +646,11 @@ async function handleUserPrompt(rawText) {
     return;
   }
 
+  if (/\b(timesheet|log\s*hours|work\s*hours|add\s*hours)\b/.test(lower)) {
+    openToolForm('add_timesheet');
+    return;
+  }
+
   const session = await ensureAiSession();
   if (session) {
     try {
@@ -657,7 +664,7 @@ async function handleUserPrompt(rawText) {
 
   addTextMessage(
     'assistant',
-    'Try asking to "Show available tools", "Create an employee account", or "Sign in to my account". You can also click any tool badge above.'
+    'Try asking to "Show available tools", "Create an employee account", "Sign in to my account", or "Add a timesheet entry". You can also click any tool badge above.'
   );
 }
 

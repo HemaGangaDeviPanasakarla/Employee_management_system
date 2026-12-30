@@ -180,10 +180,20 @@
       const mc = document.modelContext;
       if (mode === 'native' && mc && typeof mc.executeTool === 'function') {
         try {
-          const res = await mc.executeTool(name, args ?? {});
-          return normalizeResult(res);
+          // Chrome native executeTool requires a Tool object from getTools(), not a string name.
+          let toolObj = null;
+          if (typeof mc.getTools === 'function') {
+            const nativeTools = await mc.getTools();
+            if (Array.isArray(nativeTools)) {
+              toolObj = nativeTools.find((t) => t && t.name === name) || null;
+            }
+          }
+          if (toolObj) {
+            const res = await mc.executeTool(toolObj, args ?? {});
+            return normalizeResult(res);
+          }
         } catch (err) {
-          // If native executeTool failed because the tool is only in the mirror, try mirror below.
+          // If native executeTool failed and we don't have a mirrored copy, rethrow the error.
           if (!registry.has(name)) {
             throw err;
           }
